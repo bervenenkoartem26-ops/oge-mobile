@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -71,11 +71,11 @@ function EmptyState({ title, children }) {
 
 export default function App() {
   const [theme, setTheme] = useStoredState("oge:v1:theme", initialTheme());
-  const [progress, setProgress] = useStoredState("oge:v1:progress", {
+  const [progress, setProgress] = useStoredState("oge:v2:progress", {
     solved: {},
     mistakes: {},
   });
-  const [session, setSession] = useStoredState("oge:v1:session", null);
+  const [session, setSession] = useStoredState("oge:v2:session", null);
   const [route, navigate] = useHashRoute();
 
   const url = new URL(route, window.location.origin);
@@ -130,9 +130,15 @@ export default function App() {
       id: crypto.randomUUID(),
       subjectId: selectedSubjectId,
       kind,
+
       taskIds: tasks.map((task) => task.id),
       index: 0,
+
       answers: {},
+      assessments: {},
+      drafts: {},
+      helpUsed: {},
+
       finished: false,
       // Демо-экзамен: 30 минут, не официальный регламент.
       deadline: kind === "exam" ? Date.now() + 30 * 60 * 1000 : null,
@@ -141,29 +147,87 @@ export default function App() {
     navigate("/session");
   }
 
-  function saveAnswer(task, answer) {
-    setProgress((previous) => {
-      const solved = { ...previous.solved };
-      const mistakes = { ...previous.mistakes };
-
-      if (answer === task.answer) {
-        solved[task.id] = true;
-        delete mistakes[task.id];
-      } else {
-        mistakes[task.id] = true;
-      }
-
-      return { solved, mistakes };
-    });
-
+  function saveDraft(taskId, value, usedHelp = false) {
     setSession((previous) => {
       if (!previous || previous.finished) return previous;
+
+      return {
+        ...previous,
+
+        drafts: {
+          ...previous.drafts,
+          [taskId]: value,
+        },
+
+        helpUsed: {
+          ...previous.helpUsed,
+          [taskId]: Boolean(
+            previous.helpUsed?.[taskId] || usedHelp,
+          ),
+        },
+      };
+    });
+  }
+
+  function saveAnswer(task, answer, assessment) {
+    const currentTaskId = session?.taskIds[session.index];
+
+    if (
+      !session ||
+      session.finished ||
+      currentTaskId !== task.id
+    ) {
+      return;
+    }
+
+    if (assessment.status === "correct" && !assessment.assisted) {
+      setProgress((previous) => {
+        const mistakes = { ...previous.mistakes };
+        delete mistakes[task.id];
+
+        return {
+          solved: {
+            ...previous.solved,
+            [task.id]: true,
+          },
+          mistakes,
+        };
+      });
+    } else if (assessment.status === "incorrect") {
+      setProgress((previous) => ({
+        ...previous,
+        mistakes: {
+          ...previous.mistakes,
+          [task.id]: true,
+        },
+      }));
+    }
+
+    // needs-review не попадает ни в решённые, ни в ошибки.
+    setSession((previous) => {
+      if (
+        !previous ||
+        previous.finished ||
+        previous.taskIds[previous.index] !== task.id
+      ) {
+        return previous;
+      }
 
       const nextIndex = previous.index + 1;
 
       return {
         ...previous,
-        answers: { ...previous.answers, [task.id]: answer },
+
+        answers: {
+          ...previous.answers,
+          [task.id]: answer,
+        },
+
+        assessments: {
+          ...previous.assessments,
+          [task.id]: assessment,
+        },
+
         index: nextIndex,
         finished: nextIndex >= previous.taskIds.length,
       };
@@ -253,11 +317,13 @@ export default function App() {
               key={session.id}
               session={session}
               onAnswer={saveAnswer}
+              onDraft={saveDraft}
               onFinish={() =>
-                setSession((previous) => ({
-                  ...previous,
-                  finished: true,
-                }))
+                setSession((previous) =>
+                  !previous || previous.finished
+                    ? previous
+                    : { ...previous, finished: true },
+                )
               }
               onHome={() => navigate("/")}
             />
@@ -298,7 +364,13 @@ export default function App() {
                   type="button"
                   className="primary-button press"
                   onClick={() =>
-                    startSession(shuffle(bank).slice(0, 10), "sprint", subject.id)
+                    startSession(
+                      shuffle(
+                        bank.filter((task) => task.responseType === "short"),
+                      ).slice(0, 10),
+                      "sprint",
+                      subject.id,
+                    )
                   }
                 >
                   Начать спринт
@@ -326,7 +398,7 @@ export default function App() {
                         onClick={() =>
                           startSession([task], "number", subject.id)
                         }
-                        aria-label={`Демонстрационное задание ${task.number}${
+                        aria-label={`Демонстрационное задание ${task.kim.number}${
                           solved ? ", решено" : ""
                         }`}
                         className={`press relative flex min-h-14 items-center
@@ -336,7 +408,12 @@ export default function App() {
                               : "bg-element"
                           }`}
                       >
-                        {task.number}
+                        <span>{task.kim.number}</span>
+                        {task.responseType === "extended" && (
+                          <span className="absolute bottom-1 text-[9px] font-medium">
+                            Решение
+                          </span>
+                        )}
                         {solved && (
                           <Check
                             size={12}
