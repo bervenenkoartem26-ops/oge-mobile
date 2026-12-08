@@ -105,15 +105,26 @@ function TaskEditor({
   }
 
   const isExtended = task.responseType === "extended";
+  const usesCustomKeyboard =
+    !isExtended &&
+    ["math", "digits", "matching"].includes(task.inputType);
 
   return (
     <div className="space-y-5">
       <section className="card p-5">
-        <p className="mb-4 text-xs font-medium text-muted">
-          {task.source === "demo" ? "Демонстрационное задание" : "Задание"}
+        <p className="mb-2 text-xs font-medium text-muted">
+          {task.source === "fipi"
+            ? "Задание из проверенного источника"
+            : "Тренировочное задание"}
           {" · "}
           № {task.kim.number}
         </p>
+
+        {task.typeTitle && (
+          <p className="mb-4 text-sm font-semibold text-accent">
+            {task.typeTitle}
+          </p>
+        )}
 
         <h2 className="whitespace-pre-line text-xl font-semibold leading-relaxed">
           {task.prompt}
@@ -170,11 +181,51 @@ function TaskEditor({
           </button>
         </section>
       ) : (
-        <AnswerField
-          value={value}
-          inputType={task.inputType}
-          error={error}
-        />
+        <div className="space-y-3">
+          <AnswerField
+            value={value}
+            inputType={task.inputType}
+            error={error}
+            onChange={changeValue}
+            disabled={Boolean(assessment)}
+            answerLabels={task.answerLabels}
+          />
+
+          {task.inputType === "text" && (
+            <button
+              type="button"
+              className="primary-button press"
+              disabled={!value.trim()}
+              onClick={(event) => {
+                // Скрываем системную клавиатуру после отправки.
+                const activeElement = document.activeElement;
+
+                if (
+                  activeElement instanceof HTMLInputElement ||
+                  activeElement instanceof HTMLTextAreaElement
+                ) {
+                  activeElement.blur();
+                }
+
+                event.currentTarget.focus();
+
+                if (assessment) {
+                  next();
+                } else {
+                  submit();
+                }
+              }}
+            >
+              {assessment
+                ? isLast
+                  ? "Завершить"
+                  : "Далее"
+                : isExam
+                  ? "Сохранить ответ"
+                  : "Проверить"}
+            </button>
+          )}
+        </div>
       )}
 
       {assessment && (
@@ -212,16 +263,22 @@ function TaskEditor({
         <TaskHelp task={task} onUseHelp={useHelp} />
       )}
 
-      {!isExtended && (
+      {usesCustomKeyboard && (
         <AnswerKeyboard
           inputType={task.inputType}
           value={value}
           locked={Boolean(assessment)}
           canSubmit={Boolean(value.trim())}
+          maxLength={
+            task.inputType === "matching"
+              ? task.answerLabels?.length || 3
+              : undefined
+          }
           onChange={changeValue}
           onSubmit={submit}
           onNext={() => next()}
           isLast={isLast}
+          submitLabel={isExam ? "Сохранить ответ" : "Проверить"}
         />
       )}
     </div>
@@ -437,13 +494,17 @@ export default function SessionScreen({
     );
   }
 
+  const usesCustomKeyboard =
+    task.responseType === "short" &&
+    ["math", "digits", "matching"].includes(task.inputType);
+
   return (
     <div
       className={`space-y-5 ${
-        task.responseType === "short"
+        usesCustomKeyboard
           ? task.inputType === "math"
             ? "pb-56"
-            : "pb-24"
+            : "pb-44"
           : ""
       }`}
     >
