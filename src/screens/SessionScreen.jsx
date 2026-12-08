@@ -373,8 +373,8 @@ function SessionResult({ session, tasks, onHome }) {
         <p className="text-lg font-semibold">Оценка: {grade}</p>
       ) : (
         <p className="text-sm leading-relaxed text-muted">
-          {tasks.some((task) => task.source === "demo")
-            ? "Демонстрационный результат не является оценкой за ОГЭ."
+          {tasks.some((task) => task.source !== "fipi")
+            ? "Результат тренировочного набора не является официальной оценкой за ОГЭ."
             : "Для итоговой оценки необходимы проверенные ответы и шкала выбранного года."}
         </p>
       )}
