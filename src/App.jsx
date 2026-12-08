@@ -238,6 +238,12 @@ export default function App() {
     ? TASKS.filter((task) => task.subjectId === subject.id)
     : [];
 
+  const sprintBank = bank.filter(
+    (item) => item.responseType === "short",
+  );
+
+  const sprintSize = Math.min(10, sprintBank.length);
+
   function goBack() {
     if (isSession && session?.subjectId) {
       navigate(`/subject/${session.subjectId}`);
@@ -354,20 +360,19 @@ export default function App() {
                 <div>
                   <h2 className="text-2xl font-bold">Маленький шаг каждый день</h2>
                   <p className="mt-2 leading-relaxed text-muted">
-                    10 случайных заданий. Короткая тренировка без таймера.
+                    До 10 случайных заданий. Сейчас в тренировке: {sprintSize}.
                   </p>
                 </div>
 
-                <StoryProgress total={10} current={0} />
+                <StoryProgress total={sprintSize} current={0} />
 
                 <button
                   type="button"
                   className="primary-button press"
+                  disabled={sprintSize === 0}
                   onClick={() =>
                     startSession(
-                      shuffle(
-                        bank.filter((task) => task.responseType === "short"),
-                      ).slice(0, 10),
+                      shuffle(sprintBank).slice(0, sprintSize),
                       "sprint",
                       subject.id,
                     )
@@ -443,8 +448,8 @@ export default function App() {
                 <div className="rounded-2xl bg-element p-4 text-sm leading-relaxed">
                   <p className="font-semibold">Предпросмотр сценария</p>
                   <p className="mt-1 text-muted">
-                    10 демонстрационных заданий · 30 минут.
-                    Это не продолжительность и не структура реального ОГЭ.
+                    Тренировочных заданий: {bank.length} · 30 минут.
+                    Это не официальный полный вариант ОГЭ.
                   </p>
                 </div>
 
