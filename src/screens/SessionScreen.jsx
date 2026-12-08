@@ -1,0 +1,482 @@
+import { useEffect, useRef, useState } from "react";
+import { Check, Clock3 } from "lucide-react";
+
+import { TASK_BY_ID, OFFICIAL_EXAMS, formatTime } from "../data";
+import { checkAnswer } from "../lib/checkAnswer";
+
+import AnswerField from "../components/AnswerField";
+import AnswerKeyboard from "../components/AnswerKeyboard";
+import TaskHelp from "../components/TaskHelp";
+
+function StoryProgress({ total, current }) {
+  return (
+    <div
+      role="progressbar"
+      aria-label="Прогресс тренировки"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={current}
+      className="flex gap-1"
+    >
+      {Array.from({ length: total }, (_, index) => (
+        <span
+          key={index}
+          className={`h-1 flex-1 rounded-full ${
+            index < current ? "bg-accent" : "bg-element"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function TaskEditor({
+  task,
+  session,
+  expired,
+  onAnswer,
+  onFinish,
+  onDraft,
+}) {
+  const [value, setValue] = useState(
+    session.drafts?.[task.id] || "",
+  );
+  const [error, setError] = useState("");
+  const [assessment, setAssessment] = useState(null);
+  const [assisted, setAssisted] = useState(
+    Boolean(session.helpUsed?.[task.id]),
+  );
+
+  // Защита от двойного нажатия до следующего рендера.
+  const checkedRef = useRef(false);
+  const advancedRef = useRef(false);
+
+  const isExam = session.kind === "exam";
+  const showHelp = ["sprint", "number"].includes(session.kind);
+  const isLast = session.index === session.taskIds.length - 1;
+
+  function changeValue(next) {
+    setValue(next);
+    setError("");
+    onDraft(task.id, next);
+  }
+
+  function next(result = assessment) {
+    if (!result || advancedRef.current) return;
+
+    if (expired()) {
+      onFinish();
+      return;
+    }
+
+    advancedRef.current = true;
+    onAnswer(task, value, { ...result, assisted });
+  }
+
+  function submit() {
+    if (expired()) {
+      onFinish();
+      return;
+    }
+
+    if (checkedRef.current) return;
+
+    const result = checkAnswer(task, value);
+
+    if (result.status === "invalid") {
+      setError(result.message);
+      return;
+    }
+
+    checkedRef.current = true;
+
+    // В экзамене не показываем правильность до завершения.
+    if (isExam) {
+      next(result);
+      return;
+    }
+
+    setAssessment(result);
+  }
+
+  function useHelp() {
+    setAssisted(true);
+    onDraft(task.id, value, true);
+  }
+
+  const isExtended = task.responseType === "extended";
+
+  return (
+    <div className="space-y-5">
+      <section className="card p-5">
+        <p className="mb-4 text-xs font-medium text-muted">
+          {task.source === "demo" ? "Демонстрационное задание" : "Задание"}
+          {" · "}
+          № {task.kim.number}
+        </p>
+
+        <h2 className="whitespace-pre-line text-xl font-semibold leading-relaxed">
+          {task.prompt}
+        </h2>
+
+        {task.codifierRefs.length > 0 && (
+          <p className="mt-4 text-xs text-muted">
+            Позиции кодификатора:{" "}
+            {task.codifierRefs.map((ref) => ref.code).join(", ")}
+          </p>
+        )}
+      </section>
+
+      {isExtended ? (
+        <section className="card space-y-3 p-5">
+          <label htmlFor="extended-answer" className="block font-semibold">
+            Развёрнутое решение
+          </label>
+
+          <textarea
+            id="extended-answer"
+            rows={7}
+            maxLength={10000}
+            value={value}
+            disabled={Boolean(assessment)}
+            onChange={(event) => changeValue(event.target.value)}
+            placeholder="Запиши рассуждения и обоснуй ответ…"
+            className="w-full resize-y rounded-2xl border border-line
+              bg-page p-4 text-base leading-relaxed"
+          />
+
+          <p className="text-sm leading-relaxed text-muted">
+            Ответ будет сохранён со статусом «Ожидает проверки».
+            Автоматически баллы за доказательство не начисляются.
+          </p>
+
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="button"
+            className="primary-button press"
+            disabled={!value.trim()}
+            onClick={assessment ? () => next() : submit}
+          >
+            {assessment
+              ? isLast
+                ? "Завершить"
+                : "Далее"
+              : "Сохранить решение"}
+          </button>
+        </section>
+      ) : (
+        <AnswerField
+          value={value}
+          inputType={task.inputType}
+          error={error}
+        />
+      )}
+
+      {assessment && (
+        <section
+          role="status"
+          className={`rounded-2xl p-4 ${
+            assessment.status === "correct"
+              ? "bg-accent/10"
+              : assessment.status === "incorrect"
+                ? "bg-danger-soft"
+                : "bg-element"
+          }`}
+        >
+          <p className="font-semibold">
+            {assessment.status === "correct"
+              ? "Верно!"
+              : assessment.status === "incorrect"
+                ? "Пока неверно"
+                : "Решение сохранено"}
+          </p>
+
+          <p className="mt-1 text-sm text-muted">
+            {assessment.status === "needs-review"
+              ? "Оно ожидает проверки по критериям."
+              : assisted
+                ? "Ответ получен с помощью подсказки и не увеличит самостоятельный прогресс."
+                : assessment.status === "correct"
+                  ? "Отличная работа."
+                  : "Задание попадёт в работу над ошибками."}
+          </p>
+        </section>
+      )}
+
+      {showHelp && !assessment && (
+        <TaskHelp task={task} onUseHelp={useHelp} />
+      )}
+
+      {!isExtended && (
+        <AnswerKeyboard
+          inputType={task.inputType}
+          value={value}
+          locked={Boolean(assessment)}
+          canSubmit={Boolean(value.trim())}
+          onChange={changeValue}
+          onSubmit={submit}
+          onNext={() => next()}
+          isLast={isLast}
+        />
+      )}
+    </div>
+  );
+}
+
+function SessionResult({ session, tasks, onHome }) {
+  const assessments = session.assessments || {};
+
+  const automaticScore = tasks.reduce((sum, task) => {
+    const result = assessments[task.id];
+
+    return sum + (typeof result?.score === "number" ? result.score : 0);
+  }, 0);
+
+  const maxScore = tasks.reduce((sum, task) => sum + task.maxScore, 0);
+
+  const pending = tasks.filter((task) =>
+    assessments[task.id]?.status === "needs-review",
+  );
+
+  const unsubmitted = tasks.filter(
+    (task) => !assessments[task.id],
+  );
+
+  const config = OFFICIAL_EXAMS[session.subjectId];
+
+  const canGrade =
+    session.kind === "exam" &&
+    tasks.length > 0 &&
+    tasks.every((task) => task.source === "fipi") &&
+    pending.length === 0 &&
+    config &&
+    typeof config.gradeFor === "function";
+
+  // Для предметов с требованиями по разделам
+  // передаем отдельно накопленные баллы разделов.
+  const sectionScores = {};
+
+  for (const task of tasks) {
+    if (!task.sectionId) continue;
+
+    sectionScores[task.sectionId] =
+      (sectionScores[task.sectionId] || 0) +
+      (assessments[task.id]?.score || 0);
+  }
+
+  const grade = canGrade
+    ? config.gradeFor({
+        primaryScore: automaticScore,
+        sectionScores,
+      })
+    : null;
+
+  return (
+    <section className="card space-y-5 p-6 text-center">
+      <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-accent/10">
+        <Check size={32} className="text-accent" aria-hidden="true" />
+      </span>
+
+      <h2 className="text-2xl font-bold">Тренировка завершена</h2>
+
+      <div>
+        <p className="text-4xl font-bold">
+          {automaticScore}
+          <span className="text-xl font-medium text-muted">
+            {" "} / {maxScore}
+          </span>
+        </p>
+
+        <p className="mt-2 text-sm text-muted">
+          {pending.length
+            ? "Предварительные баллы за автоматически проверенные ответы"
+            : "Баллы за задания"}
+        </p>
+      </div>
+
+      {pending.length > 0 && (
+        <p className="rounded-2xl bg-element p-4 text-sm">
+          Ожидают проверки: {pending.length}.
+          Итоговая оценка пока не выставляется.
+        </p>
+      )}
+
+      {unsubmitted.length > 0 && (
+        <p className="text-sm text-muted">
+          Не отправлено ответов: {unsubmitted.length}.
+        </p>
+      )}
+
+      {grade !== null ? (
+        <p className="text-lg font-semibold">Оценка: {grade}</p>
+      ) : (
+        <p className="text-sm leading-relaxed text-muted">
+          {tasks.some((task) => task.source === "demo")
+            ? "Демонстрационный результат не является оценкой за ОГЭ."
+            : "Для итоговой оценки необходимы проверенные ответы и шкала выбранного года."}
+        </p>
+      )}
+
+      {pending.map((task) => (
+        <details key={task.id} className="rounded-2xl bg-element p-4 text-left">
+          <summary className="cursor-pointer font-semibold">
+            Сохранённое решение · № {task.kim.number}
+          </summary>
+
+          <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">
+            {session.answers[task.id]}
+          </p>
+
+          {task.rubric && (
+            <div className="mt-4 border-t border-line pt-3">
+              <p className="text-sm font-semibold">
+                Критерии для последующей проверки
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+                {task.rubric.map((criterion) => (
+                  <li key={criterion}>{criterion}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </details>
+      ))}
+
+      <button
+        type="button"
+        className="primary-button press"
+        onClick={onHome}
+      >
+        На главную
+      </button>
+    </section>
+  );
+}
+
+export default function SessionScreen({
+  session,
+  onAnswer,
+  onFinish,
+  onDraft,
+  onHome,
+}) {
+  const [now, setNow] = useState(Date.now());
+
+  // Таймер не перезапускается на каждом изменении черновика.
+  const finishRef = useRef(onFinish);
+
+  useEffect(() => {
+    finishRef.current = onFinish;
+  }, [onFinish]);
+
+  useEffect(() => {
+    if (!session.deadline || session.finished) return;
+
+    function tick() {
+      const time = Date.now();
+      setNow(time);
+
+      if (time >= session.deadline) {
+        finishRef.current();
+      }
+    }
+
+    tick();
+
+    const interval = window.setInterval(tick, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [session.deadline, session.finished]);
+
+  const tasks = session.taskIds.map((id) => TASK_BY_ID[id]);
+
+  if (tasks.some((task) => !task)) {
+    return (
+      <section className="card space-y-4 p-5">
+        <h2 className="text-lg font-bold">Банк заданий обновился</h2>
+        <p className="text-sm text-muted">
+          Эта тренировка больше недоступна. Начни новую на главной.
+        </p>
+        <button
+          type="button"
+          onClick={onHome}
+          className="primary-button press"
+        >
+          На главную
+        </button>
+      </section>
+    );
+  }
+
+  if (session.finished) {
+    return (
+      <SessionResult
+        session={session}
+        tasks={tasks}
+        onHome={onHome}
+      />
+    );
+  }
+
+  const task = tasks[session.index];
+
+  if (!task) return null;
+
+  const remaining = session.deadline
+    ? Math.max(0, Math.ceil((session.deadline - now) / 1000))
+    : null;
+
+  function expired() {
+    return Boolean(
+      session.deadline && Date.now() >= session.deadline,
+    );
+  }
+
+  return (
+    <div
+      className={`space-y-5 ${
+        task.responseType === "short"
+          ? task.inputType === "math"
+            ? "pb-56"
+            : "pb-24"
+          : ""
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="text-muted">
+          Задание {session.index + 1} из {tasks.length}
+        </span>
+
+        {remaining !== null && (
+          <span
+            role="timer"
+            aria-label="Оставшееся время"
+            className={`flex items-center gap-2 font-mono font-semibold ${
+              remaining < 300 ? "text-danger" : ""
+            }`}
+          >
+            <Clock3 size={17} aria-hidden="true" />
+            {formatTime(remaining)}
+          </span>
+        )}
+      </div>
+
+      <StoryProgress total={tasks.length} current={session.index} />
+
+      <TaskEditor
+        key={task.id}
+        task={task}
+        session={session}
+        expired={expired}
+        onAnswer={onAnswer}
+        onFinish={onFinish}
+        onDraft={onDraft}
+      />
+    </div>
+  );
+}
