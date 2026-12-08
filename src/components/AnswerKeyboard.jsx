@@ -1,0 +1,138 @@
+import { Delete, Check, ArrowRight } from "lucide-react";
+
+const MATH_KEYS = [
+  "7", "8", "9", "backspace",
+  "4", "5", "6", "/",
+  "1", "2", "3", "√",
+  "-", "0", ",", "(",
+];
+
+function Key({ value, disabled, onPress }) {
+  const labels = {
+    backspace: "Удалить последний символ",
+    "/": "Дробь",
+    "√": "Квадратный корень",
+    "-": "Минус",
+    ",": "Десятичная запятая",
+    "(": "Открывающая скобка",
+    ")": "Закрывающая скобка",
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={labels[value] || value}
+      onClick={() => onPress(value)}
+      className="press flex min-h-11 items-center justify-center
+        rounded-xl bg-card text-xl font-medium shadow-sm
+        disabled:opacity-40"
+    >
+      {value === "backspace" ? (
+        <Delete size={22} aria-hidden="true" />
+      ) : value === "/" ? (
+        <span aria-hidden="true" className="text-2xl">⁄</span>
+      ) : (
+        value
+      )}
+    </button>
+  );
+}
+
+export default function AnswerKeyboard({
+  inputType,
+  value,
+  locked,
+  canSubmit,
+  onChange,
+  onSubmit,
+  onNext,
+  isLast,
+}) {
+  function press(key) {
+    if (locked) return;
+
+    if (key === "backspace") {
+      onChange(value.slice(0, -1));
+      return;
+    }
+
+    const limit = inputType === "math" ? 120 : 30;
+
+    if (value.length < limit) {
+      onChange(value + key);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line
+        bg-glass px-3 pt-2
+        pb-[calc(0.5rem+env(safe-area-inset-bottom))]
+        backdrop-blur-md"
+    >
+      <div className="mx-auto max-w-xl">
+        <div
+          role="group"
+          aria-label={
+            inputType === "math"
+              ? "Математическая клавиатура"
+              : "Клавиатура последовательности цифр"
+          }
+          className={
+            inputType === "math"
+              ? "grid grid-cols-4 gap-1.5"
+              : "grid grid-cols-5 gap-1.5"
+          }
+        >
+          {(inputType === "math"
+            ? MATH_KEYS
+            : ["1", "2", "3", "4", "5"]
+          ).map((key) => (
+            <Key
+              key={key}
+              value={key}
+              disabled={locked}
+              onPress={press}
+            />
+          ))}
+        </div>
+
+        <div className="mt-1.5 flex gap-1.5">
+          {inputType === "math" ? (
+            <div className="w-14 shrink-0">
+              <Key value=")" disabled={locked} onPress={press} />
+            </div>
+          ) : (
+            <div className="w-14 shrink-0">
+              <Key
+                value="backspace"
+                disabled={locked}
+                onPress={press}
+              />
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={!locked && !canSubmit}
+            onClick={locked ? onNext : onSubmit}
+            className="primary-button press min-h-11 flex-1 py-2"
+          >
+            {locked ? (
+              <>
+                {isLast ? "Завершить" : "Далее"}
+                <ArrowRight size={18} aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                Проверить
+                <Check size={18} aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
