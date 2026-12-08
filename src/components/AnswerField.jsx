@@ -62,18 +62,19 @@ export default function AnswerField({
           placeholder="Введи слово или словосочетание"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`min-h-14 w-full rounded-2xl border
-            bg-card px-4 py-3 text-base disabled:opacity-70 ${
-              error ? "border-danger" : "border-line"
-            }`}
+          className={`min-h-14 w-full rounded-2xl bg-card px-4 py-3
+            text-base transition-shadow duration-300 disabled:opacity-70
+            ${error ? "ring-2 ring-danger" : ""}`}
+          style={{ boxShadow: error ? undefined : "var(--card-shadow)" }}
         />
       ) : (
         <div
           className={`relative flex min-h-20 items-center
             justify-center overflow-hidden rounded-2xl
-            border bg-card px-4 py-3 ${
-              error ? "border-danger" : "border-line"
+            bg-card px-4 py-3 transition-shadow duration-300 ${
+              error ? "ring-2 ring-danger" : ""
             }`}
+          style={{ boxShadow: error ? undefined : "var(--card-shadow)" }}
         >
           <input
             id={id}

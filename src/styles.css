@@ -15,6 +15,11 @@
   --accent: #007aff;
   --danger: #c62828;
   --danger-bg: #fff0f0;
+  --success: #248a3d;
+  --success-bg: #e9f8ee;
+  --card-shadow:
+    0 1px 2px rgb(0 0 0 / 4%), 0 8px 24px rgb(0 0 0 / 5%);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root.dark {
@@ -30,6 +35,9 @@
   --accent: #0a84ff;
   --danger: #ff6961;
   --danger-bg: #331719;
+  --success: #30d158;
+  --success-bg: #12301c;
+  --card-shadow: none;
 }
 
 @theme inline {
@@ -43,6 +51,8 @@
   --color-accent: var(--accent);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-bg);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-bg);
 }
 
 html {
@@ -54,7 +64,9 @@ html {
 body {
   margin: 0;
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
+    Inter, sans-serif;
+  -webkit-font-smoothing: antialiased;
   background: var(--bg);
   color: var(--text);
 }
@@ -80,11 +92,19 @@ button:disabled {
 @layer components {
   .card {
     @apply rounded-3xl bg-card;
+    box-shadow: var(--card-shadow);
   }
 
   .press {
-    @apply transition duration-150 active:scale-95
-      motion-reduce:transform-none motion-reduce:transition-none;
+    transition:
+      transform 0.35s var(--spring),
+      opacity 0.2s,
+      background-color 0.2s;
+    will-change: transform;
+  }
+
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
   }
 
   .icon-button {
@@ -101,5 +121,110 @@ button:disabled {
   .secondary-button {
     @apply flex min-h-12 w-full items-center justify-center gap-2
       rounded-2xl bg-element px-5 py-3 font-semibold;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes card-out {
+  to {
+    opacity: 0;
+    transform: translateX(-36px) scale(0.98);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-9px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes pulse-green {
+  0% {
+    box-shadow: 0 0 0 0 rgb(48 209 88 / 55%);
+    transform: scale(0.97);
+  }
+  60% {
+    transform: scale(1);
+  }
+  100% {
+    box-shadow: 0 0 0 22px rgb(48 209 88 / 0%);
+    transform: scale(1);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), 105vh, 0) rotate(var(--rot));
+  }
+}
+
+.anim-in {
+  animation: card-in 0.6s var(--spring) backwards;
+}
+
+.anim-out {
+  animation: card-out 0.22s var(--spring) forwards;
+  pointer-events: none;
+}
+
+.anim-shake {
+  animation: shake 0.45s var(--spring);
+}
+
+.anim-correct {
+  animation: pulse-green 0.75s var(--spring);
+}
+
+.confetti-piece {
+  position: fixed;
+  top: -14px;
+  z-index: 100;
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: confetti-fall var(--dur) var(--spring) var(--delay) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-in,
+  .anim-out,
+  .anim-shake,
+  .anim-correct {
+    animation: none;
+  }
+
+  .confetti-piece {
+    display: none;
   }
 }

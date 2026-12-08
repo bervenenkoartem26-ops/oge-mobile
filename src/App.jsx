@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +27,7 @@ import {
   shuffle,
 } from "./data";
 import SessionScreen from "./screens/SessionScreen";
+import CountUp from "./components/CountUp";
 
 const ICONS = {
   russian: BookOpen,
@@ -42,6 +43,14 @@ function initialTheme() {
 }
 
 function Progress({ value, label, color = "var(--accent)" }) {
+  // Стартуем с 0, чтобы полоса плавно заполнялась при появлении.
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(value));
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+
   return (
     <div
       role="progressbar"
@@ -52,8 +61,9 @@ function Progress({ value, label, color = "var(--accent)" }) {
       className="h-1.5 overflow-hidden rounded-full bg-element"
     >
       <div
-        className="h-full rounded-full transition-[width] duration-300"
-        style={{ width: `${value}%`, backgroundColor: color }}
+        className="h-full rounded-full transition-[width] duration-[800ms]
+          ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{ width: `${shown}%`, backgroundColor: color }}
       />
     </div>
   );
@@ -266,7 +276,7 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-page text-ink">
       <header
-        className="sticky top-0 z-30 border-b border-line/60 bg-glass
+        className="sticky top-0 z-30 bg-glass
           pt-[env(safe-area-inset-top)] backdrop-blur-md"
       >
         <div className="mx-auto flex min-h-16 max-w-xl items-center gap-3 px-4">
@@ -281,7 +291,7 @@ export default function App() {
             </button>
           )}
 
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
+          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">
             {title}
           </h1>
 
@@ -520,7 +530,7 @@ export default function App() {
               <p className="mb-2 text-sm font-medium text-muted">
                 Твой темп. Твой результат.
               </p>
-              <h2 className="text-3xl font-bold tracking-tight">
+              <h2 className="text-4xl font-bold leading-[1.1] tracking-tight">
                 Что учим сегодня?
               </h2>
               <p className="mt-2 text-muted">
@@ -529,7 +539,7 @@ export default function App() {
             </section>
 
             <div className="grid grid-cols-2 gap-3">
-              {SUBJECTS.map((item) => {
+              {SUBJECTS.map((item, index) => {
                 const Icon = ICONS[item.icon];
                 const tasks = TASKS.filter(
                   (task) => task.subjectId === item.id,
@@ -543,7 +553,8 @@ export default function App() {
                   <button
                     key={item.id}
                     type="button"
-                    className="card press flex min-h-52 flex-col p-4 text-left"
+                    className="card press anim-in flex min-h-52 flex-col p-4 text-left"
+                    style={{ animationDelay: `${index * 60}ms` }}
                     onClick={() => navigate(`/subject/${item.id}`)}
                   >
                     <span
@@ -567,7 +578,9 @@ export default function App() {
                     <div className="mt-auto w-full pt-5">
                       <div className="mb-2 flex justify-between text-xs text-muted">
                         <span>Демо-прогресс</span>
-                        <span>{percent}%</span>
+                        <span>
+                          <CountUp value={percent} />%
+                        </span>
                       </div>
                       <Progress
                         value={percent}
@@ -601,7 +614,7 @@ export default function App() {
                   bg-danger px-2 text-xs font-bold text-white"
                 aria-label={`Ошибок: ${mistakeIds.length}`}
               >
-                {mistakeIds.length}
+                <CountUp value={mistakeIds.length} duration={600} />
               </span>
             </button>
 
@@ -616,7 +629,7 @@ export default function App() {
       {!isSession && (
         <nav
           aria-label="Основная навигация"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line/60
+          className="fixed inset-x-0 bottom-0 z-30
             bg-glass pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
           <div className="mx-auto grid max-w-xl grid-cols-2 px-4 py-2">
