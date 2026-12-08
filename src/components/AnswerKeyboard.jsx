@@ -48,6 +48,8 @@ export default function AnswerKeyboard({
   onSubmit,
   onNext,
   isLast,
+  maxLength,
+  submitLabel = "Проверить",
 }) {
   function press(key) {
     if (locked) return;
@@ -57,12 +59,18 @@ export default function AnswerKeyboard({
       return;
     }
 
-    const limit = inputType === "math" ? 120 : 30;
+    const limit =
+      maxLength ?? (inputType === "math" ? 120 : 9);
 
     if (value.length < limit) {
       onChange(value + key);
     }
   }
+
+  const showKeypad =
+    inputType === "math" ||
+    inputType === "digits" ||
+    inputType === "matching";
 
   return (
     <div
@@ -72,41 +80,41 @@ export default function AnswerKeyboard({
         backdrop-blur-md"
     >
       <div className="mx-auto max-w-xl">
-        <div
-          role="group"
-          aria-label={
-            inputType === "math"
-              ? "Математическая клавиатура"
-              : "Клавиатура последовательности цифр"
-          }
-          className={
-            inputType === "math"
-              ? "grid grid-cols-4 gap-1.5"
-              : "grid grid-cols-5 gap-1.5"
-          }
-        >
-          {(inputType === "math"
-            ? MATH_KEYS
-            : ["1", "2", "3", "4", "5"]
-          ).map((key) => (
-            <Key
-              key={key}
-              value={key}
-              disabled={locked}
-              onPress={press}
-            />
-          ))}
-        </div>
+        {showKeypad && (
+          <div
+            role="group"
+            aria-label={
+              inputType === "math"
+                ? "Математическая клавиатура"
+                : inputType === "matching"
+                  ? "Клавиатура соответствия"
+                  : "Клавиатура последовательности цифр"
+            }
+            className={
+              inputType === "math"
+                ? "grid grid-cols-4 gap-1.5"
+                : "grid grid-cols-3 gap-1.5"
+            }
+          >
+            {(inputType === "math"
+              ? MATH_KEYS
+              : ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+            ).map((key) => (
+              <Key
+                key={key}
+                value={key}
+                disabled={locked}
+                onPress={press}
+              />
+            ))}
+          </div>
+        )}
 
-        <div className="mt-1.5 flex gap-1.5">
-          {inputType === "math" ? (
-            <div className="w-14 shrink-0">
-              <Key value=")" disabled={locked} onPress={press} />
-            </div>
-          ) : (
+        <div className={showKeypad ? "mt-1.5 flex gap-1.5" : "flex gap-1.5"}>
+          {showKeypad && (
             <div className="w-14 shrink-0">
               <Key
-                value="backspace"
+                value={inputType === "math" ? ")" : "backspace"}
                 disabled={locked}
                 onPress={press}
               />
@@ -126,7 +134,7 @@ export default function AnswerKeyboard({
               </>
             ) : (
               <>
-                Проверить
+                {submitLabel}
                 <Check size={18} aria-hidden="true" />
               </>
             )}
