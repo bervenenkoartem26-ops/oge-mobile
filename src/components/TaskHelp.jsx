@@ -57,7 +57,9 @@ export default function TaskHelp({ task, onUseHelp }) {
             <div className="rounded-2xl border border-line bg-card p-4">
               <p className="text-xs text-muted">Правильный ответ</p>
               <p className="mt-1 text-xl font-semibold">
-                {String(task.answer).replace(/\./g, ",")}
+                {task.inputType === "math"
+                  ? String(task.answer).replace(/\./g, ",")
+                  : String(task.answer)}
               </p>
             </div>
           </Disclosure>
@@ -85,21 +87,40 @@ export default function TaskHelp({ task, onUseHelp }) {
           <div className="space-y-5 p-5">
             <section>
               <h3 className="font-bold">
-                Применённые правила и формулы ФИПИ
+                Применённые правила и формулы
               </h3>
 
-              {task.source === "demo" && (
-                <p className="mt-2 text-xs leading-relaxed text-muted">
-                  Демонстрационные пояснения. Официальные ссылки
-                  и привязки к ФИПИ пока не подключены.
-                </p>
-              )}
+              <p className="mt-2 text-xs leading-relaxed text-muted">
+                {task.source === "fipi"
+                  ? "Официальные привязки указаны в источниках задания."
+                  : "Методические пояснения к тренировочному заданию. Не являются дословными цитатами документов ФИПИ."}
+              </p>
 
-              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
-                {task.rules.map((rule, index) => (
-                  <li key={index}>{rule}</li>
+              <div className="mt-4 space-y-4">
+                {task.rules.map((item, index) => (
+                  <section key={index}>
+                    <h4 className="text-sm font-semibold">
+                      {item.title}
+                    </h4>
+
+                    <p className="mt-1 text-sm leading-relaxed">
+                      {item.content}
+                    </p>
+
+                    {item.sourceUrl && (
+                      <a
+                        href={item.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex min-h-11 items-center
+                          text-sm font-medium text-accent underline"
+                      >
+                        Открыть источник
+                      </a>
+                    )}
+                  </section>
                 ))}
-              </ul>
+              </div>
             </section>
 
             <section className="border-t border-yellow-500/20 pt-4">
