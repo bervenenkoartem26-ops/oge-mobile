@@ -1,0 +1,119 @@
+import { useId, useState } from "react";
+import { BookOpen, Eye } from "lucide-react";
+
+function Disclosure({ open, id, children }) {
+  return (
+    <div
+      id={id}
+      inert={!open}
+      className={`grid overflow-hidden transition-[grid-template-rows,opacity]
+        duration-300 motion-reduce:transition-none ${
+          open
+            ? "grid-rows-[1fr] opacity-100"
+            : "grid-rows-[0fr] opacity-0"
+        }`}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className="pt-3">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export default function TaskHelp({ task, onUseHelp }) {
+  const [answerOpen, setAnswerOpen] = useState(false);
+  const [solutionOpen, setSolutionOpen] = useState(false);
+  const id = useId();
+
+  const answerId = `${id}-answer`;
+  const solutionId = `${id}-solution`;
+
+  function toggleAnswer() {
+    if (!answerOpen) onUseHelp();
+    setAnswerOpen((value) => !value);
+  }
+
+  function toggleSolution() {
+    if (!solutionOpen) onUseHelp();
+    setSolutionOpen((value) => !value);
+  }
+
+  return (
+    <section>
+      {task.responseType === "short" && (
+        <>
+          <button
+            type="button"
+            onClick={toggleAnswer}
+            aria-expanded={answerOpen}
+            aria-controls={answerId}
+            className="secondary-button press"
+          >
+            <Eye size={19} aria-hidden="true" />
+            Показать ответ
+          </button>
+
+          <Disclosure open={answerOpen} id={answerId}>
+            <div className="rounded-2xl border border-line bg-card p-4">
+              <p className="text-xs text-muted">Правильный ответ</p>
+              <p className="mt-1 text-xl font-semibold">
+                {String(task.answer).replace(/\./g, ",")}
+              </p>
+            </div>
+          </Disclosure>
+        </>
+      )}
+
+      <button
+        type="button"
+        onClick={toggleSolution}
+        aria-expanded={solutionOpen}
+        aria-controls={solutionId}
+        className="secondary-button press mt-3"
+      >
+        <BookOpen size={19} aria-hidden="true" />
+        Ход решения и правила
+      </button>
+
+      <Disclosure open={solutionOpen} id={solutionId}>
+        <article
+          className="overflow-hidden rounded-3xl border
+            border-yellow-500/20 bg-[#FFF9E6] dark:bg-[#252116]"
+        >
+          <div className="h-2 bg-yellow-400/70" />
+
+          <div className="space-y-5 p-5">
+            <section>
+              <h3 className="font-bold">
+                Применённые правила и формулы ФИПИ
+              </h3>
+
+              {task.source === "demo" && (
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  Демонстрационные пояснения. Официальные ссылки
+                  и привязки к ФИПИ пока не подключены.
+                </p>
+              )}
+
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+                {task.rules.map((rule, index) => (
+                  <li key={index}>{rule}</li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="border-t border-yellow-500/20 pt-4">
+              <h3 className="font-bold">Пошаговый ход решения</h3>
+
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+                {task.solutionSteps.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+            </section>
+          </div>
+        </article>
+      </Disclosure>
+    </section>
+  );
+}
