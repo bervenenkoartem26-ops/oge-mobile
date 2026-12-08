@@ -244,6 +244,17 @@ export default function App() {
 
   const sprintSize = Math.min(10, sprintBank.length);
 
+  // На одном номере теперь несколько прототипов: показываем одну кнопку
+  // на номер и выбираем случайный прототип при запуске.
+  const numberGroups = Object.entries(
+    bank.reduce((groups, item) => {
+      (groups[item.kim.number] ||= []).push(item);
+      return groups;
+    }, {}),
+  )
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([number, tasks]) => ({ number, tasks }));
+
   function goBack() {
     if (isSession && session?.subjectId) {
       navigate(`/subject/${session.subjectId}`);
@@ -393,15 +404,16 @@ export default function App() {
                 </p>
 
                 <div className="mt-5 grid grid-cols-4 gap-3 sm:grid-cols-5">
-                  {bank.map((task) => {
-                    const solved = Boolean(progress.solved[task.id]);
+                  {numberGroups.map(({ number, tasks: groupTasks }) => {
+                    const task = groupTasks[0];
+                    const solved = groupTasks.some((item) => progress.solved[item.id]);
 
                     return (
                       <button
-                        key={task.id}
+                        key={number}
                         type="button"
                         onClick={() =>
-                          startSession([task], "number", subject.id)
+                          startSession([shuffle(groupTasks)[0]], "number", subject.id)
                         }
                         aria-label={`Демонстрационное задание ${task.kim.number}${
                           solved ? ", решено" : ""
