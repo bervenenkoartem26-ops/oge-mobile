@@ -26,8 +26,13 @@ export default function AnswerField({
   value,
   inputType,
   error,
+  onChange,
+  disabled = false,
+  answerLabels = ["А", "Б", "В"],
 }) {
   const id = useId();
+  const isText = inputType === "text";
+  const isMatching = inputType === "matching";
 
   return (
     <div>
@@ -35,46 +40,95 @@ export default function AnswerField({
         htmlFor={id}
         className="mb-2 block text-sm font-medium text-muted"
       >
-        Твой ответ
+        {isMatching
+          ? `Ответ в порядке ${answerLabels.join(", ")}`
+          : "Твой ответ"}
       </label>
 
-      <div
-        className={`relative flex min-h-20 items-center justify-center
-          overflow-hidden rounded-2xl border bg-card px-4 py-3 ${
-            error ? "border-danger" : "border-line"
-          }`}
-      >
+      {isText ? (
         <input
           id={id}
           type="text"
+          inputMode="text"
           value={value}
-          readOnly
-          inputMode="none"
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+          maxLength={200}
           autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
           spellCheck={false}
+          enterKeyHint="done"
+          placeholder="Введи слово или словосочетание"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="absolute inset-0 size-full cursor-default opacity-0"
+          className={`min-h-14 w-full rounded-2xl border
+            bg-card px-4 py-3 text-base disabled:opacity-70 ${
+              error ? "border-danger" : "border-line"
+            }`}
         />
-
+      ) : (
         <div
-          aria-hidden="true"
-          className="pointer-events-none max-w-full overflow-x-auto
-            text-center text-3xl font-medium tabular-nums"
+          className={`relative flex min-h-20 items-center
+            justify-center overflow-hidden rounded-2xl
+            border bg-card px-4 py-3 ${
+              error ? "border-danger" : "border-line"
+            }`}
         >
-          {value ? (
-            inputType === "math" ? (
-              <MathPreview value={value} />
+          <input
+            id={id}
+            type="text"
+            value={value}
+            readOnly
+            inputMode="none"
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${id}-error` : undefined}
+            className="absolute inset-0 size-full cursor-default opacity-0"
+          />
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none max-w-full
+              overflow-x-auto text-center text-3xl
+              font-medium tabular-nums"
+          >
+            {isMatching ? (
+              <div className="flex justify-center gap-3">
+                {answerLabels.map((label, index) => (
+                  <div key={label} className="min-w-12">
+                    <span className="block text-xs font-medium text-muted">
+                      {label}
+                    </span>
+
+                    <span
+                      className={`mt-1 flex size-12 items-center
+                        justify-center rounded-xl bg-element ${
+                          value.length === index
+                            ? "ring-2 ring-accent"
+                            : ""
+                        }`}
+                    >
+                      {value[index] || "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : value ? (
+              inputType === "math" ? (
+                <MathPreview value={value} />
+              ) : (
+                value
+              )
             ) : (
-              value
-            )
-          ) : (
-            <span className="text-base font-normal text-muted">
-              Введи ответ на панели ниже
-            </span>
-          )}
+              <span className="text-base font-normal text-muted">
+                Введи ответ на панели ниже
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <p
