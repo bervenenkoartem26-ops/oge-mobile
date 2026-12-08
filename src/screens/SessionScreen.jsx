@@ -7,6 +7,9 @@ import { checkAnswer } from "../lib/checkAnswer";
 import AnswerField from "../components/AnswerField";
 import AnswerKeyboard from "../components/AnswerKeyboard";
 import TaskHelp from "../components/TaskHelp";
+import CountUp from "../components/CountUp";
+import Confetti from "../components/Confetti";
+import { playAnimation, prefersReducedMotion } from "../hooks";
 
 function StoryProgress({ total, current }) {
   return (
@@ -21,10 +24,15 @@ function StoryProgress({ total, current }) {
       {Array.from({ length: total }, (_, index) => (
         <span
           key={index}
-          className={`h-1 flex-1 rounded-full ${
-            index < current ? "bg-accent" : "bg-element"
-          }`}
-        />
+          className="h-1 flex-1 overflow-hidden rounded-full bg-element"
+        >
+          <span
+            className={`block h-full origin-left rounded-full bg-accent
+              transition-transform duration-[700ms]
+              ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none
+              ${index < current ? "scale-x-100" : "scale-x-0"}`}
+          />
+        </span>
       ))}
     </div>
   );
@@ -46,6 +54,9 @@ function TaskEditor({
   const [assisted, setAssisted] = useState(
     Boolean(session.helpUsed?.[task.id]),
   );
+
+  const [leaving, setLeaving] = useState(false);
+  const answerRef = useRef(null);
 
   // Защита от двойного нажатия до следующего рендера.
   const checkedRef = useRef(false);
@@ -70,7 +81,22 @@ function TaskEditor({
     }
 
     advancedRef.current = true;
-    onAnswer(task, value, { ...result, assisted });
+
+    // Карточка уходит влево, затем показывается следующая.
+    const payload = { ...result, assisted };
+    const delay = prefersReducedMotion() ? 0 : 220;
+
+    if (delay) {
+      setLeaving(true);
+      window.setTimeout(() => onAnswer(task, value, payload), delay);
+    } else {
+      onAnswer(task, value, payload);
+    }
+  }
+
+  function shake() {
+    playAnimation(answerRef.current, "anim-shake");
+    navigator.vibrate?.(60);
   }
 
   function submit() {
@@ -85,6 +111,7 @@ function TaskEditor({
 
     if (result.status === "invalid") {
       setError(result.message);
+      shake();
       return;
     }
 
@@ -97,6 +124,8 @@ function TaskEditor({
     }
 
     setAssessment(result);
+
+    if (result.status === "incorrect") shake();
   }
 
   function useHelp() {
@@ -111,6 +140,9 @@ function TaskEditor({
 
   return (
     <div className="space-y-5">
+      <div
+        className={`space-y-5 ${leaving ? "anim-out" : "anim-in"}`}
+      >
       <section className="card p-5">
         <p className="mb-2 text-xs font-medium text-muted">
           {task.source === "fipi"
@@ -126,7 +158,7 @@ function TaskEditor({
           </p>
         )}
 
-        <h2 className="whitespace-pre-line text-xl font-semibold leading-relaxed">
+        <h2 className="whitespace-pre-line text-2xl font-semibold leading-snug tracking-tight">
           {task.prompt}
         </h2>
 
@@ -139,7 +171,7 @@ function TaskEditor({
       </section>
 
       {isExtended ? (
-        <section className="card space-y-3 p-5">
+        <section ref={answerRef} className="card space-y-3 p-5">
           <label htmlFor="extended-answer" className="block font-semibold">
             Развёрнутое решение
           </label>
@@ -152,8 +184,8 @@ function TaskEditor({
             disabled={Boolean(assessment)}
             onChange={(event) => changeValue(event.target.value)}
             placeholder="Запиши рассуждения и обоснуй ответ…"
-            className="w-full resize-y rounded-2xl border border-line
-              bg-page p-4 text-base leading-relaxed"
+            className="w-full resize-y rounded-2xl bg-element
+              p-4 text-base leading-relaxed"
           />
 
           <p className="text-sm leading-relaxed text-muted">
@@ -181,7 +213,7 @@ function TaskEditor({
           </button>
         </section>
       ) : (
-        <div className="space-y-3">
+        <div ref={answerRef} className="space-y-3">
           <AnswerField
             value={value}
             inputType={task.inputType}
@@ -231,9 +263,9 @@ function TaskEditor({
       {assessment && (
         <section
           role="status"
-          className={`rounded-2xl p-4 ${
+          className={`anim-in rounded-2xl p-4 ${
             assessment.status === "correct"
-              ? "bg-accent/10"
+              ? "anim-correct bg-success-soft"
               : assessment.status === "incorrect"
                 ? "bg-danger-soft"
                 : "bg-element"
@@ -262,6 +294,7 @@ function TaskEditor({
       {showHelp && !assessment && (
         <TaskHelp task={task} onUseHelp={useHelp} />
       )}
+      </div>
 
       {usesCustomKeyboard && (
         <AnswerKeyboard
@@ -334,16 +367,20 @@ function SessionResult({ session, tasks, onHome }) {
     : null;
 
   return (
-    <section className="card space-y-5 p-6 text-center">
-      <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-accent/10">
-        <Check size={32} className="text-accent" aria-hidden="true" />
+    <section className="card anim-in space-y-5 p-6 text-center">
+      {automaticScore > 0 && <Confetti />}
+
+      <span className="anim-correct mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft">
+        <Check size={32} className="text-success" aria-hidden="true" />
       </span>
 
-      <h2 className="text-2xl font-bold">Тренировка завершена</h2>
+      <h2 className="text-3xl font-bold leading-tight tracking-tight">
+        Тренировка завершена
+      </h2>
 
       <div>
-        <p className="text-4xl font-bold">
-          {automaticScore}
+        <p className="text-5xl font-bold tracking-tight">
+          <CountUp value={automaticScore} />
           <span className="text-xl font-medium text-muted">
             {" "} / {maxScore}
           </span>

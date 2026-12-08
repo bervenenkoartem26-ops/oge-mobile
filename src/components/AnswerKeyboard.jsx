@@ -74,7 +74,7 @@ export default function AnswerKeyboard({
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line
+      className="fixed inset-x-0 bottom-0 z-40
         bg-glass px-3 pt-2
         pb-[calc(0.5rem+env(safe-area-inset-bottom))]
         backdrop-blur-md"

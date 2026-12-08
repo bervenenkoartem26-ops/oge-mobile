@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function useStoredState(key, initialValue) {
   const [value, setValue] = useState(() => {
@@ -36,4 +36,60 @@ export function useHashRoute() {
   }
 
   return [route, navigate];
+}
+
+export function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// Плавный счётчик: при смене значения анимирует от прежнего к новому.
+export function useCountUp(target, duration = 900) {
+  const [shown, setShown] = useState(
+    prefersReducedMotion() ? target : 0,
+  );
+  const shownRef = useRef(shown);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      shownRef.current = target;
+      setShown(target);
+      return undefined;
+    }
+
+    const from = shownRef.current;
+    const start = performance.now();
+    let frame;
+
+    function tick(now) {
+      const k = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - k, 4);
+      const next = Math.round(from + (target - from) * eased);
+
+      shownRef.current = next;
+      setShown(next);
+
+      if (k < 1) frame = requestAnimationFrame(tick);
+    }
+
+    frame = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+
+  return shown;
+}
+
+// Перезапуск CSS-анимации на элементе.
+export function playAnimation(element, className) {
+  if (!element) return;
+
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+
+  element.addEventListener(
+    "animationend",
+    () => element.classList.remove(className),
+    { once: true },
+  );
 }
