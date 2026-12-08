@@ -71,11 +71,11 @@ function EmptyState({ title, children }) {
 
 export default function App() {
   const [theme, setTheme] = useStoredState("oge:v1:theme", initialTheme());
-  const [progress, setProgress] = useStoredState("oge:v2:progress", {
+  const [progress, setProgress] = useStoredState("oge:v3:progress", {
     solved: {},
     mistakes: {},
   });
-  const [session, setSession] = useStoredState("oge:v2:session", null);
+  const [session, setSession] = useStoredState("oge:v3:session", null);
   const [route, navigate] = useHashRoute();
 
   const url = new URL(route, window.location.origin);
