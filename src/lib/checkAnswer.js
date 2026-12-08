@@ -1,82 +1,112 @@
-import { describe, expect, it } from "vitest";
-import { checkAnswer } from "./checkAnswer";
-import { TASKS } from "../tasks";
+import { evaluateMath } from "./MathEvaluator";
 
-describe("Текстовые ответы", () => {
-  const task = {
-    responseType: "short",
-    inputType: "text",
-    answer: "артистический дар",
-    maxScore: 1,
-  };
+export function normalizeText(value) {
+  return String(value ?? "")
+    .normalize("NFC")
+    .toLocaleLowerCase("ru-RU")
+    .trim()
+    .replace(/\s+/gu, " ");
+}
 
-  it("игнорирует регистр и лишние пробелы", () => {
-    expect(
-      checkAnswer(task, "  АРТИСТИЧЕСКИЙ   дар  ").status,
-    ).toBe("correct");
-  });
+export function checkAnswer(task, rawAnswer) {
+  const answer = String(rawAnswer ?? "").trim();
 
-  it("не принимает другое слово", () => {
-    expect(
-      checkAnswer(task, "артистичный дар").status,
-    ).toBe("incorrect");
-  });
-});
-
-describe("Соответствие", () => {
-  const task = {
-    responseType: "short",
-    inputType: "matching",
-    answerLabels: ["А", "Б", "В"],
-    answer: "345",
-    maxScore: 1,
-  };
-
-  it("принимает ответ в порядке А, Б, В", () => {
-    expect(checkAnswer(task, "345").status).toBe("correct");
-  });
-
-  it("не переставляет цифры", () => {
-    expect(checkAnswer(task, "543").status).toBe("incorrect");
-  });
-
-  it("требует заполнить все три позиции", () => {
-    expect(checkAnswer(task, "34").status).toBe("invalid");
-  });
-});
-
-describe("Цифры 1–9", () => {
-  it("поддерживает цифры старше 5", () => {
-    const task = {
-      responseType: "short",
-      inputType: "digits",
-      answer: "789",
-      maxScore: 1,
+  if (!answer) {
+    return {
+      status: "invalid",
+      message: "Сначала введи ответ",
     };
+  }
 
-    expect(checkAnswer(task, "789").status).toBe("correct");
-  });
-});
+  if (task.responseType === "extended") {
+    return {
+      status: "needs-review",
+      score: null,
+      maxScore: task.maxScore,
+    };
+  }
 
-describe("Целостность банка", () => {
-  it("не содержит повторяющихся идентификаторов", () => {
-    expect(new Set(TASKS.map((task) => task.id)).size)
-      .toBe(TASKS.length);
-  });
+  function result(correct) {
+    return {
+      status: correct ? "correct" : "incorrect",
+      score: correct ? task.maxScore : 0,
+      maxScore: task.maxScore,
+    };
+  }
 
-  it.each(TASKS)("$id принимает собственный эталон", (task) => {
-    expect(checkAnswer(task, task.answer).status)
-      .toBe("correct");
-  });
+  if (task.inputType === "text") {
+    const acceptedAnswers = [
+      task.answer,
+      ...(task.acceptedAnswers || []),
+    ];
 
-  it.each(TASKS)("$id содержит правила и решение", (task) => {
-    expect(task.prompt.trim().length).toBeGreaterThan(30);
-    expect(task.rules.length).toBeGreaterThan(0);
-    expect(task.solutionSteps.length).toBeGreaterThan(0);
+    const actual = normalizeText(answer);
 
-    for (const item of task.rules) {
-      expect(item.title).toBeTruthy();
-      expect(item.content).toBeTruthy();
+    return result(
+      acceptedAnswers.some(
+        (expected) => normalizeText(expected) === actual,
+      ),
+    );
+  }
+
+  if (task.inputType === "digits") {
+    if (!/^[1-9]+$/.test(answer)) {
+      return {
+        status: "invalid",
+        message: "Используй цифры от 1 до 9",
+      };
     }
-  });
-});
+
+    // Для этих заданий инструкция требует возрастающего порядка.
+    // Не сортируем автоматически и не скрываем ошибку ученика.
+    return result(answer === String(task.answer));
+  }
+
+  if (task.inputType === "matching") {
+    const length = task.answerLabels?.length || 3;
+
+    if (!new RegExp(`^[1-9]{${length}}$`).test(answer)) {
+      return {
+        status: "invalid",
+        message: `Введи ${length} цифры в порядке ${
+          task.answerLabels?.join(", ") || "А, Б, В"
+        }`,
+      };
+    }
+
+    // Повторение цифр допускается:
+    // в некоторых заданиях один вариант используется несколько раз.
+    return result(answer === String(task.answer));
+  }
+
+  if (task.inputType === "math") {
+    let actual;
+
+    try {
+      actual = evaluateMath(answer);
+    } catch (error) {
+      return {
+        status: "invalid",
+        message: error.message,
+      };
+    }
+
+    let expected;
+
+    try {
+      expected = evaluateMath(task.answer);
+    } catch {
+      return {
+        status: "invalid",
+        message: "Ошибка эталонного ответа. Сообщи об ошибке задания.",
+      };
+    }
+
+    return result(Math.abs(actual - expected) < 1e-6);
+  }
+
+  return {
+    status: "invalid",
+    message: "Для этого формата пока не настроена проверка",
+  };
+}
