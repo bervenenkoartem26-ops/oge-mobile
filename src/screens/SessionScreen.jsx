@@ -49,6 +49,7 @@ function TaskEditor({
   onDraft,
   onMistakeAttempt,
   onSolved,
+  onRepeat,
 }) {
   const [value, setValue] = useState(
     session.drafts?.[task.id] || "",
@@ -378,6 +379,16 @@ function TaskEditor({
         </section>
       )}
 
+      {assessment && session.kind === "number" && (
+        <button type="button" className="secondary-button press" onClick={() => {
+          if (advancedRef.current) return;
+          advancedRef.current = true;
+          onRepeat(task, value, { ...assessment, assisted });
+        }}>
+          Решить ещё
+        </button>
+      )}
+
       {showHelp && !assessment && (
         <TaskHelp task={task} onUseHelp={useHelp} />
       )}
@@ -550,6 +561,7 @@ export default function SessionScreen({
   onDraft,
   onMistakeAttempt,
   onSolved,
+  onRepeat,
   onHome,
 }) {
   const [now, setNow] = useState(Date.now());
@@ -580,7 +592,7 @@ export default function SessionScreen({
     return () => window.clearInterval(interval);
   }, [session.deadline, session.finished]);
 
-  const tasks = session.taskIds.map((id) => TASK_BY_ID[id]);
+  const tasks = session.taskIds.map((id) => session.tasksById?.[id] || TASK_BY_ID[id]);
 
   if (tasks.some((task) => !task)) {
     return (
@@ -669,6 +681,7 @@ export default function SessionScreen({
         onDraft={onDraft}
         onMistakeAttempt={onMistakeAttempt}
         onSolved={onSolved}
+        onRepeat={onRepeat}
       />
     </div>
   );

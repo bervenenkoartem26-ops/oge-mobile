@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,6 +31,7 @@ import SessionScreen from "./screens/SessionScreen";
 import CountUp from "./components/CountUp";
 import StatisticsScreen from "./screens/StatisticsScreen";
 import { localDateKey, recordActivity } from "./lib/activity";
+import { generateTask } from "./lib/taskGenerator";
 
 const ICONS = {
   russian: BookOpen,
@@ -89,6 +90,19 @@ export default function App() {
   const [session, setSession] = useStoredState("oge:v3:session", null);
   const [activity, setActivity] = useStoredState("oge:v1:activity", { days: {}, recorded: {} });
   const [route, navigate] = useHashRoute();
+  const reloadHandled = useRef(false);
+
+  useEffect(() => {
+    if (reloadHandled.current) return;
+    reloadHandled.current = true;
+    const navigation = performance.getEntriesByType("navigation")[0];
+    if (navigation?.type !== "reload" || session?.kind !== "number" || session.finished || window.location.hash !== "#/session") return;
+    const current = session.tasksById?.[session.taskIds[session.index]] || TASK_BY_ID[session.taskIds[session.index]];
+    if (!current) return;
+    const next = generateTask(current.subjectId, current.kim.number);
+    if (!next) return;
+    setSession({ ...session, id: crypto.randomUUID(), taskIds: [next.id], tasksById: { [next.id]: next }, index: 0, answers: {}, assessments: {}, drafts: {}, helpUsed: {}, mistakeAttempts: {}, finished: false });
+  }, []);
 
   const url = new URL(route, window.location.origin);
   const subjectId = url.pathname.split("/")[2];
@@ -130,11 +144,11 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }, [route, title]);
 
-  function startSession(tasks, kind, selectedSubjectId = null) {
+  function startSession(tasks, kind, selectedSubjectId = null, skipConfirmation = false) {
     if (!tasks.length) return;
 
     if (
-      session &&
+      !skipConfirmation && session &&
       !session.finished &&
       !window.confirm("Заменить незавершённую тренировку новой?")
     ) {
@@ -147,6 +161,7 @@ export default function App() {
       kind,
 
       taskIds: tasks.map((task) => task.id),
+      tasksById: Object.fromEntries(tasks.map((task) => [task.id, task])),
       index: 0,
 
       answers: {},
@@ -160,6 +175,13 @@ export default function App() {
     });
 
     navigate("/session");
+  }
+
+  function repeatTask(task, answer, assessment) {
+    const next = generateTask(task.subjectId, task.kim.number);
+    if (!next) return;
+    saveAnswer(task, answer, assessment);
+    startSession([next], "number", task.subjectId, true);
   }
 
   function saveDraft(taskId, value, usedHelp = false) {
@@ -386,6 +408,7 @@ export default function App() {
               onAnswer={saveAnswer}
               onDraft={saveDraft}
               onSolved={recordSolved}
+              onRepeat={repeatTask}
               onMistakeAttempt={saveMistakeAttempt}
               onFinish={() =>
                 setSession((previous) =>
@@ -465,7 +488,7 @@ export default function App() {
                         key={number}
                         type="button"
                         onClick={() =>
-                          startSession([shuffle(groupTasks)[0]], "number", subject.id)
+                          startSession([generateTask(subject.id, number)], "number", subject.id)
                         }
                         aria-label={`Демонстрационное задание ${task.kim.number}${
                           solved ? ", решено" : ""
