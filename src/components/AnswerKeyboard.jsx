@@ -24,7 +24,7 @@ function Key({ value, disabled, onPress }) {
       disabled={disabled}
       aria-label={labels[value] || value}
       onClick={() => onPress(value)}
-      className="press flex min-h-11 items-center justify-center
+      className="press flex min-h-11 w-full items-center justify-center
         rounded-xl bg-card text-xl font-medium shadow-sm
         disabled:opacity-40"
     >
@@ -50,9 +50,15 @@ export default function AnswerKeyboard({
   isLast,
   maxLength,
   submitLabel = "Проверить",
+  onMathKey,
 }) {
   function press(key) {
     if (locked) return;
+
+    if (inputType === "math") {
+      onMathKey(key);
+      return;
+    }
 
     if (key === "backspace") {
       onChange(value.slice(0, -1));
@@ -80,6 +86,20 @@ export default function AnswerKeyboard({
         backdrop-blur-md"
     >
       <div className="mx-auto max-w-xl">
+        {inputType === "math" && (
+          <div className="mb-1.5 grid grid-cols-4 gap-1.5">
+            {[
+              ["fraction", "Обыкновенная дробь", null],
+              ["mixed", "Смешанная дробь", null],
+              ["previous", "Предыдущая ячейка", "←"],
+              ["next", "Следующая ячейка", "→"],
+            ].map(([key, label, symbol]) => (
+              <button key={key} type="button" disabled={locked} aria-label={label} onClick={() => onMathKey(key)} className="press flex min-h-11 items-center justify-center rounded-xl bg-card text-lg font-semibold shadow-sm disabled:opacity-40">
+                {symbol || <span aria-hidden="true" className="inline-flex items-center gap-0.5 text-xs leading-none">{key === "mixed" && <span className="text-lg">□</span>}<span className="inline-flex flex-col"><span className="border-b border-current px-0.5 pb-0.5">□</span><span className="pt-0.5">□</span></span></span>}
+              </button>
+            ))}
+          </div>
+        )}
         {showKeypad && (
           <div
             role="group"

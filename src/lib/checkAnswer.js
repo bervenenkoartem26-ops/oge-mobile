@@ -1,4 +1,5 @@
 import { evaluateMath } from "./MathEvaluator.js";
+import { expandTemplates, parseRational } from "./fractions.js";
 
 export function normalizeText(value) {
   return String(value ?? "")
@@ -107,9 +108,11 @@ export function checkAnswer(task, rawAnswer) {
 
   if (task.inputType === "math") {
     let actual;
+    let actualRational;
 
     try {
-      actual = evaluateMath(answer);
+      actualRational = parseRational(answer);
+      actual = actualRational ? null : evaluateMath(expandTemplates(answer));
     } catch (error) {
       return {
         status: "invalid",
@@ -118,9 +121,11 @@ export function checkAnswer(task, rawAnswer) {
     }
 
     let expected;
+    let expectedRational;
 
     try {
-      expected = evaluateMath(task.answer);
+      expectedRational = parseRational(task.answer);
+      expected = expectedRational ? null : evaluateMath(expandTemplates(task.answer));
     } catch {
       return {
         status: "invalid",
@@ -128,6 +133,11 @@ export function checkAnswer(task, rawAnswer) {
       };
     }
 
+    if (actualRational && expectedRational) {
+      return result(actualRational.numerator * expectedRational.denominator === expectedRational.numerator * actualRational.denominator);
+    }
+    if (actualRational) actual = Number(actualRational.numerator) / Number(actualRational.denominator);
+    if (expectedRational) expected = Number(expectedRational.numerator) / Number(expectedRational.denominator);
     return result(Math.abs(actual - expected) < 1e-6);
   }
 

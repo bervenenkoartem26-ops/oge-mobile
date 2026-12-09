@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
   BookOpen,
   Calculator,
   Check,
@@ -28,6 +29,8 @@ import {
 } from "./data";
 import SessionScreen from "./screens/SessionScreen";
 import CountUp from "./components/CountUp";
+import StatisticsScreen from "./screens/StatisticsScreen";
+import { localDateKey, recordActivity } from "./lib/activity";
 
 const ICONS = {
   russian: BookOpen,
@@ -86,6 +89,7 @@ export default function App() {
     mistakes: {},
   });
   const [session, setSession] = useStoredState("oge:v3:session", null);
+  const [activity, setActivity] = useStoredState("oge:v1:activity", { days: {}, recorded: {} });
   const [route, navigate] = useHashRoute();
 
   const url = new URL(route, window.location.origin);
@@ -100,6 +104,7 @@ export default function App() {
   const isSubject = url.pathname.startsWith("/subject/") && subject;
   const isSession = url.pathname === "/session";
   const isMistakes = url.pathname === "/mistakes";
+  const isStatistics = url.pathname === "/statistics";
   const mistakeIds = Object.keys(progress.mistakes).filter(
     (id) => TASK_BY_ID[id],
   );
@@ -118,6 +123,8 @@ export default function App() {
       ? subject.title
       : isMistakes
         ? "Работа над ошибками"
+        : isStatistics
+          ? "Статистика"
         : "Подготовка к ОГЭ";
 
   useEffect(() => {
@@ -179,6 +186,13 @@ export default function App() {
     });
   }
 
+  function recordSolved(task) {
+    if (!session || session.finished || session.taskIds[session.index] !== task.id) return;
+    const date = localDateKey();
+    const eventId = `${session.id}:${task.id}`;
+    setActivity((previous) => recordActivity(previous, eventId, task.subjectId, date));
+  }
+
   function saveMistakeAttempt(taskId, attempts, assessment = null) {
     setSession((previous) => {
       if (!previous || previous.finished || previous.taskIds[previous.index] !== taskId) return previous;
@@ -192,6 +206,11 @@ export default function App() {
     });
 
     if (assessment?.status === "correct") {
+      const task = TASK_BY_ID[taskId];
+      if (task && session) {
+        const date = localDateKey();
+        setActivity((previous) => recordActivity(previous, `${session.id}:${taskId}`, task.subjectId, date));
+      }
       setProgress((previous) => {
         const mistakes = { ...previous.mistakes };
         delete mistakes[taskId];
@@ -212,6 +231,8 @@ export default function App() {
     }
 
     if (assessment.status === "correct" && !assessment.assisted) {
+      const date = localDateKey();
+      setActivity((previous) => recordActivity(previous, `${session.id}:${task.id}`, task.subjectId, date));
       setProgress((previous) => {
         const mistakes = { ...previous.mistakes };
         delete mistakes[task.id];
@@ -366,6 +387,7 @@ export default function App() {
               session={session}
               onAnswer={saveAnswer}
               onDraft={saveDraft}
+              onSolved={recordSolved}
               onMistakeAttempt={saveMistakeAttempt}
               onFinish={() =>
                 setSession((previous) =>
@@ -512,6 +534,8 @@ export default function App() {
               </section>
             )}
           </>
+        ) : isStatistics ? (
+          <StatisticsScreen activity={activity} />
         ) : isMistakes ? (
           <>
             <div>
@@ -654,13 +678,14 @@ export default function App() {
           className="fixed inset-x-0 bottom-0 z-30
             bg-glass pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
-          <div className="mx-auto grid max-w-xl grid-cols-2 px-4 py-2">
+          <div className="mx-auto grid max-w-xl grid-cols-3 px-4 py-2">
             {[
               { path: "/", label: "Главная", icon: House },
               { path: "/mistakes", label: "Ошибки", icon: Target },
+              { path: "/statistics", label: "Статистика", icon: BarChart3 },
             ].map(({ path, label, icon: Icon }) => {
               const active =
-                path === "/" ? !isMistakes : isMistakes;
+                path === "/" ? !isMistakes && !isStatistics : path === "/mistakes" ? isMistakes : isStatistics;
 
               return (
                 <a

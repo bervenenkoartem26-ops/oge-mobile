@@ -1,16 +1,5 @@
 import { useId } from "react";
-import MathText, { Fraction } from "./MathText";
-
-function MathPreview({ value }) {
-  const incomplete = value.match(/^(.*?)(\d*)\/(\d*)$/);
-  if (incomplete) {
-    return (
-      <span><MathText>{incomplete[1]}</MathText><Fraction numerator={incomplete[2]} denominator={incomplete[3]} /></span>
-    );
-  }
-
-  return <MathText>{value}</MathText>;
-}
+import FractionEditor from "./FractionEditor";
 
 export default function AnswerField({
   value,
@@ -19,6 +8,8 @@ export default function AnswerField({
   onChange,
   disabled = false,
   answerLabels = ["А", "Б", "В"],
+  fractionActive,
+  onFractionSelect,
 }) {
   const id = useId();
   const isText = inputType === "text";
@@ -57,6 +48,10 @@ export default function AnswerField({
             ${error ? "ring-2 ring-danger" : ""}`}
           style={{ boxShadow: error ? undefined : "var(--card-shadow)" }}
         />
+      ) : inputType === "math" ? (
+        <div role="group" aria-label="Твой ответ" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} className={`flex min-h-24 items-center justify-center rounded-2xl bg-card px-4 py-3 ${error ? "ring-2 ring-danger" : ""}`} style={{ boxShadow: error ? undefined : "var(--card-shadow)" }}>
+          <FractionEditor value={value} active={fractionActive} onSelect={onFractionSelect} disabled={disabled} />
+        </div>
       ) : (
         <div
           className={`relative flex min-h-20 items-center
@@ -107,11 +102,7 @@ export default function AnswerField({
                 ))}
               </div>
             ) : value ? (
-              inputType === "math" ? (
-                <MathPreview value={value} />
-              ) : (
-                value
-              )
+              value
             ) : (
               <span className="text-base font-normal text-muted">
                 Введи ответ на панели ниже

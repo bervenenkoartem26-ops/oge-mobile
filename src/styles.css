@@ -56,9 +56,15 @@
 }
 
 html {
-  min-width: 320px;
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .math-number, .math-number-inner {
@@ -78,6 +84,20 @@ html {
 .math-fraction > span { padding: 0 0.15em; }
 .math-numerator { border-bottom: 1px solid currentColor; }
 
+.fraction-cell {
+  min-width: 2.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.35rem;
+  border-radius: 0.6rem;
+  background: var(--element);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.fraction-cell-active {
+  box-shadow: 0 0 0 2px var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+}
+
 body {
   margin: 0;
   font-family:
@@ -89,7 +109,10 @@ body {
 }
 
 button,
-a {
+a,
+input,
+textarea,
+select {
   touch-action: manipulation;
 }
 

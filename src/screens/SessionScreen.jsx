@@ -11,6 +11,7 @@ import CountUp from "../components/CountUp";
 import Confetti from "../components/Confetti";
 import MathText from "../components/MathText";
 import { playAnimation, prefersReducedMotion } from "../hooks";
+import { TEMPLATE_PATTERN } from "../lib/fractions";
 
 function StoryProgress({ total, current }) {
   return (
@@ -47,11 +48,13 @@ function TaskEditor({
   onFinish,
   onDraft,
   onMistakeAttempt,
+  onSolved,
 }) {
   const [value, setValue] = useState(
     session.drafts?.[task.id] || "",
   );
   const [error, setError] = useState("");
+  const [fractionActive, setFractionActive] = useState(null);
   const savedAttempt = session.mistakeAttempts?.[task.id];
   const [attempts, setAttempts] = useState(savedAttempt?.attempts || 0);
   const attemptsRef = useRef(savedAttempt?.attempts || 0);
@@ -77,6 +80,57 @@ function TaskEditor({
     setError("");
     if (!assessment) checkedRef.current = false;
     onDraft(task.id, next);
+  }
+
+  function mathKey(key) {
+    if (key === "fraction" || key === "mixed") {
+      const mixed = key === "mixed";
+      const template = mixed ? "⟦m;;;⟧" : "⟦f;;;⟧";
+      if (value.length + template.length > 120) return;
+      setFractionActive({ start: value.length, slot: mixed ? "whole" : "numerator" });
+      changeValue(value + template);
+      return;
+    }
+    const matches = [...value.matchAll(TEMPLATE_PATTERN)];
+    const current = matches.find((match) => match.index === fractionActive?.start);
+    if (key === "next" || key === "previous") {
+      if (!current) {
+        const match = matches.at(-1);
+        if (match) setFractionActive({ start: match.index, slot: match[1] === "m" ? "whole" : "numerator" });
+        return;
+      }
+      const slots = current[1] === "m" ? ["whole", "numerator", "denominator"] : ["numerator", "denominator"];
+      const offset = key === "next" ? 1 : -1;
+      const index = (slots.indexOf(fractionActive.slot) + offset + slots.length) % slots.length;
+      setFractionActive({ start: current.index, slot: slots[index] });
+      return;
+    }
+    if (current && (/^\d$/.test(key) || key === "backspace")) {
+      const index = { whole: 2, numerator: 3, denominator: 4 }[fractionActive.slot];
+      const cells = [current[2], current[3], current[4]];
+      const cellIndex = index - 2;
+      if (key === "backspace" && !cells[cellIndex]) {
+        changeValue(value.slice(0, current.index) + value.slice(current.index + current[0].length));
+        setFractionActive(null);
+        return;
+      }
+      if (key !== "backspace" && value.length >= 120) return;
+      cells[cellIndex] = key === "backspace" ? cells[cellIndex].slice(0, -1) : cells[cellIndex] + key;
+      const updated = `⟦${current[1]};${cells.join(";")}⟧`;
+      changeValue(value.slice(0, current.index) + updated + value.slice(current.index + current[0].length));
+      return;
+    }
+    if (key === "backspace") {
+      const last = matches.at(-1);
+      if (last && last.index + last[0].length === value.length) {
+        setFractionActive({ start: last.index, slot: "denominator" });
+      } else {
+        changeValue(value.slice(0, -1));
+      }
+      return;
+    }
+    setFractionActive(null);
+    if (value.length < 120) changeValue(value + key);
   }
 
   function next(result = assessment) {
@@ -121,6 +175,8 @@ function TaskEditor({
       shake();
       return;
     }
+
+    if (result.status === "correct" && !assisted) onSolved(task);
 
     if (isMistakes && result.status !== "needs-review") {
       checkedRef.current = true;
@@ -185,7 +241,7 @@ function TaskEditor({
           </p>
         )}
 
-        <h2 className="whitespace-pre-line text-2xl font-semibold leading-snug tracking-tight">
+        <h2 className="whitespace-pre-line break-words text-2xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]">
           <MathText>{task.prompt}</MathText>
         </h2>
 
@@ -248,6 +304,8 @@ function TaskEditor({
             onChange={changeValue}
             disabled={Boolean(assessment)}
             answerLabels={task.answerLabels}
+            fractionActive={fractionActive}
+            onFractionSelect={setFractionActive}
           />
 
           {task.inputType === "text" && (
@@ -344,6 +402,7 @@ function TaskEditor({
           onNext={() => next()}
           isLast={isLast}
           submitLabel={isExam ? "Сохранить ответ" : "Проверить"}
+          onMathKey={mathKey}
         />
       )}
     </div>
@@ -490,6 +549,7 @@ export default function SessionScreen({
   onFinish,
   onDraft,
   onMistakeAttempt,
+  onSolved,
   onHome,
 }) {
   const [now, setNow] = useState(Date.now());
@@ -573,7 +633,7 @@ export default function SessionScreen({
       className={`space-y-5 ${
         usesCustomKeyboard
           ? task.inputType === "math"
-            ? "pb-56"
+            ? "pb-80"
             : "pb-44"
           : ""
       }`}
@@ -608,6 +668,7 @@ export default function SessionScreen({
         onFinish={onFinish}
         onDraft={onDraft}
         onMistakeAttempt={onMistakeAttempt}
+        onSolved={onSolved}
       />
     </div>
   );
