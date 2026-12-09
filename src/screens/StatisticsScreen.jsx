@@ -26,7 +26,8 @@ export default function StatisticsScreen({ activity }) {
 
   return (
     <div className="space-y-5">
-      <div>
+      <div className="stats-heading">
+        <p className="section-label mb-3">ТВОЙ ПРОГРЕСС <span> / 53 НЕДЕЛИ</span></p>
         <h2 className="text-3xl font-bold tracking-tight">Твоя активность</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">Верные самостоятельные ответы по дням. Нажми на день, чтобы узнать подробности.</p>
       </div>

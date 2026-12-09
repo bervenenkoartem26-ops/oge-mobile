@@ -221,7 +221,7 @@ function TaskEditor({
       <div
         className={`space-y-5 ${leaving ? "anim-out" : "anim-in"}`}
       >
-      <section className="card p-5">
+      <section className="card task-card p-5">
         {isMistakes && (
           <p className="mb-3 text-sm font-semibold text-accent" aria-live="polite">
             Попытка {Math.min(attempts + (assessment ? 0 : 1), 2)} из 2

@@ -24,7 +24,7 @@ function Key({ value, disabled, onPress }) {
       disabled={disabled}
       aria-label={labels[value] || value}
       onClick={() => onPress(value)}
-      className="press flex min-h-11 w-full items-center justify-center
+      className="keyboard-key press flex min-h-11 w-full items-center justify-center
         rounded-xl bg-card text-xl font-medium shadow-sm
         disabled:opacity-40"
     >
@@ -80,7 +80,7 @@ export default function AnswerKeyboard({
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-40
+      className="keyboard-shell fixed inset-x-0 bottom-0 z-40
         bg-glass px-3 pt-2
         pb-[calc(0.5rem+env(safe-area-inset-bottom))]
         backdrop-blur-md"
@@ -94,7 +94,7 @@ export default function AnswerKeyboard({
               ["previous", "Предыдущая ячейка", "←"],
               ["next", "Следующая ячейка", "→"],
             ].map(([key, label, symbol]) => (
-              <button key={key} type="button" disabled={locked} aria-label={label} onClick={() => onMathKey(key)} className="press flex min-h-11 items-center justify-center rounded-xl bg-card text-lg font-semibold shadow-sm disabled:opacity-40">
+              <button key={key} type="button" disabled={locked} aria-label={label} onClick={() => onMathKey(key)} className="keyboard-key press flex min-h-11 items-center justify-center rounded-xl bg-card text-lg font-semibold shadow-sm disabled:opacity-40">
                 {symbol || <span aria-hidden="true" className="inline-flex items-center gap-0.5 text-xs leading-none">{key === "mixed" && <span className="text-lg">□</span>}<span className="inline-flex flex-col"><span className="border-b border-current px-0.5 pb-0.5">□</span><span className="pt-0.5">□</span></span></span>}
               </button>
             ))}

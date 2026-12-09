@@ -40,9 +40,7 @@ const ICONS = {
 };
 
 function initialTheme() {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
+  return "dark";
 }
 
 function Progress({ value, label, color = "var(--accent)" }) {
@@ -114,7 +112,7 @@ export default function App() {
 
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#000000" : "#F5F5F7");
+      ?.setAttribute("content", theme === "dark" ? "#08090d" : "#f3f1f7");
   }, [theme]);
 
   const title = isSession
@@ -318,7 +316,7 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-page text-ink">
       <header
-        className="sticky top-0 z-30 bg-glass
+        className="app-header sticky top-0 z-30 bg-glass
           pt-[env(safe-area-inset-top)] backdrop-blur-md"
       >
         <div className="mx-auto flex min-h-16 max-w-xl items-center gap-3 px-4">
@@ -334,7 +332,7 @@ export default function App() {
           )}
 
           <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">
-            {title}
+            {url.pathname === "/" ? <span className="brand"><span className="brand-mark" aria-hidden="true">✳</span> ОГЭ <span className="brand-light">/ ПРАКТИКА</span></span> : title}
           </h1>
 
           <button
@@ -572,18 +570,15 @@ export default function App() {
           </>
         ) : (
           <>
-            <section>
-              <p className="mb-2 text-sm font-medium text-muted">
-                Твой темп. Твой результат.
-              </p>
-              <h2 className="text-4xl font-bold leading-[1.1] tracking-tight">
-                Что учим сегодня?
-              </h2>
-              <p className="mt-2 text-muted">
-                Начни с короткого спринта.
-              </p>
+            <section className="home-hero anim-in">
+              <div className="hero-orbit" aria-hidden="true"><span /><span /><span /></div>
+              <p className="hero-kicker"><span className="status-dot" /> ТВОЙ ТЕМП · ТВОЙ РЕЗУЛЬТАТ</p>
+              <h2 className="hero-title">Что учим<br />сегодня<span>?</span></h2>
+              <p className="hero-caption">Маленькие шаги к большому результату.</p>
+              <div className="hero-bottom"><span>ВЫБЕРИ ПРЕДМЕТ</span><ArrowRight size={16} aria-hidden="true" /></div>
             </section>
 
+            <div className="section-label"><span>ТВОИ ПРЕДМЕТЫ</span><span>01 — 04</span></div>
             <div className="grid grid-cols-2 gap-3">
               {SUBJECTS.map((item, index) => {
                 const Icon = ICONS[item.icon];
@@ -599,19 +594,14 @@ export default function App() {
                   <button
                     key={item.id}
                     type="button"
-                    className="card press anim-in flex min-h-52 flex-col p-4 text-left"
+                    className={`subject-card subject-${item.id} press anim-in flex min-h-52 flex-col p-4 text-left`}
                     style={{ animationDelay: `${index * 60}ms` }}
                     onClick={() => navigate(`/subject/${item.id}`)}
                   >
-                    <span
-                      className="mb-4 flex size-11 items-center justify-center rounded-2xl"
-                      style={{
-                        color: item.color,
-                        backgroundColor: `${item.color}18`,
-                      }}
-                    >
+                    <span className="subject-icon mb-4 flex size-11 items-center justify-center rounded-2xl">
                       <Icon size={23} aria-hidden="true" />
                     </span>
+                    <span className="subject-number" aria-hidden="true">0{index + 1} / 04</span>
 
                     <span className="break-words text-base font-bold leading-snug">
                       {item.title}
@@ -622,8 +612,8 @@ export default function App() {
                     </span>
 
                     <div className="mt-auto w-full pt-5">
-                      <div className="mb-2 flex justify-between text-xs text-muted">
-                        <span>Демо-прогресс</span>
+                      <div className="subject-progress-label mb-2 flex justify-between text-xs">
+                        <span>ПРОГРЕСС</span>
                         <span>
                           <CountUp value={percent} />%
                         </span>
@@ -631,7 +621,7 @@ export default function App() {
                       <Progress
                         value={percent}
                         label={`Прогресс по предмету ${item.title}`}
-                        color={item.color}
+                        color="rgba(255,255,255,.88)"
                       />
                     </div>
                   </button>
@@ -642,7 +632,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate("/mistakes")}
-              className="card press flex w-full items-center gap-3 p-4 text-left"
+              className="card mistakes-card press flex w-full items-center gap-3 p-4 text-left"
             >
               <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-danger-soft text-danger">
                 <RotateCcw size={22} aria-hidden="true" />
@@ -675,7 +665,7 @@ export default function App() {
       {!isSession && (
         <nav
           aria-label="Основная навигация"
-          className="fixed inset-x-0 bottom-0 z-30
+          className="bottom-nav fixed inset-x-0 bottom-0 z-30
             bg-glass pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
           <div className="mx-auto grid max-w-xl grid-cols-3 px-4 py-2">
@@ -692,7 +682,7 @@ export default function App() {
                   key={path}
                   href={`#${path}`}
                   aria-current={active ? "page" : undefined}
-                  className={`press flex min-h-12 flex-col items-center justify-center
+                  className={`nav-item press flex min-h-12 flex-col items-center justify-center
                     gap-1 rounded-2xl text-xs font-medium ${
                       active ? "text-accent" : "text-muted"
                     }`}
