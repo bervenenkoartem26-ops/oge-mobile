@@ -10,6 +10,7 @@ import TaskHelp, { ReviewCard } from "../components/TaskHelp";
 import CountUp from "../components/CountUp";
 import Confetti from "../components/Confetti";
 import MathText from "../components/MathText";
+import PhysicsDiagram from "../components/PhysicsDiagram";
 import { playAnimation, prefersReducedMotion } from "../hooks";
 import { TEMPLATE_PATTERN } from "../lib/fractions";
 
@@ -245,6 +246,7 @@ function TaskEditor({
         <h2 className="whitespace-pre-line break-words text-2xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]">
           <MathText>{task.prompt}</MathText>
         </h2>
+        <PhysicsDiagram diagram={task.diagram} />
 
         {task.codifierRefs.length > 0 && (
           <p className="mt-4 text-xs text-muted">
@@ -307,6 +309,7 @@ function TaskEditor({
             answerLabels={task.answerLabels}
             fractionActive={fractionActive}
             onFractionSelect={setFractionActive}
+            unit={task.unit}
           />
 
           {task.inputType === "text" && (

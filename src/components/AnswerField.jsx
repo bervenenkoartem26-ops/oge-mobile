@@ -10,6 +10,7 @@ export default function AnswerField({
   answerLabels = ["А", "Б", "В"],
   fractionActive,
   onFractionSelect,
+  unit,
 }) {
   const id = useId();
   const isText = inputType === "text";
@@ -23,7 +24,7 @@ export default function AnswerField({
       >
         {isMatching
           ? `Ответ в порядке ${answerLabels.join(", ")}`
-          : "Твой ответ"}
+          : unit ? `Твой ответ, ${unit}` : "Твой ответ"}
       </label>
 
       {isText ? (
@@ -49,8 +50,9 @@ export default function AnswerField({
           style={{ boxShadow: error ? undefined : "var(--card-shadow)" }}
         />
       ) : inputType === "math" ? (
-        <div role="group" aria-label="Твой ответ" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} className={`flex min-h-24 items-center justify-center rounded-2xl bg-card px-4 py-3 ${error ? "ring-2 ring-danger" : ""}`} style={{ boxShadow: error ? undefined : "var(--card-shadow)" }}>
+        <div role="group" aria-label={unit ? `Твой ответ, ${unit}` : "Твой ответ"} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} className={`flex min-h-24 items-center justify-center gap-3 rounded-2xl bg-card px-4 py-3 ${error ? "ring-2 ring-danger" : ""}`} style={{ boxShadow: error ? undefined : "var(--card-shadow)" }}>
           <FractionEditor value={value} active={fractionActive} onSelect={onFractionSelect} disabled={disabled} />
+          {unit && <span className="shrink-0 text-sm font-semibold text-muted">{unit}</span>}
         </div>
       ) : (
         <div

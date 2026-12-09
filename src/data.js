@@ -1,5 +1,12 @@
 export const SUBJECTS = [
   {
+    id: "physics",
+    title: "Физика",
+    caption: "Законы природы",
+    icon: "physics",
+    color: "#26BBD1",
+  },
+  {
     id: "russian",
     title: "Русский язык",
     caption: "Грамотность и текст",

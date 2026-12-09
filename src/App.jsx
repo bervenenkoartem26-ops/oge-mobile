@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Atom,
   BarChart3,
   BookOpen,
   Calculator,
@@ -34,6 +35,7 @@ import { localDateKey, recordActivity } from "./lib/activity";
 import { generateTask } from "./lib/taskGenerator";
 
 const ICONS = {
+  physics: Atom,
   russian: BookOpen,
   math: Calculator,
   informatics: Code2,
@@ -314,7 +316,8 @@ export default function App() {
     (item) => item.responseType === "short",
   );
 
-  const sprintSize = Math.min(10, sprintBank.length);
+  const sprintNumbers = [...new Set(sprintBank.map((task) => task.kim.number))];
+  const sprintSize = Math.min(10, sprintNumbers.length);
 
   // На одном номере теперь несколько прототипов: показываем одну кнопку
   // на номер и выбираем случайный прототип при запуске.
@@ -437,6 +440,18 @@ export default function App() {
               Демо-банк · задания и номера не являются материалами ФИПИ.
             </p>
 
+            {subject.id === "physics" && mode === "sprint" && (
+              <section className="card p-5 space-y-3">
+                <h2 className="text-xl font-bold">Разделы физики</h2>
+                <p className="text-sm text-muted">Выбери тему, чтобы решать новые варианты.</p>
+                {bank.map((item) => (
+                  <button key={item.id} type="button" className="secondary-button press justify-between px-4 text-left" onClick={() => startSession([generateTask("physics", item.kim.number)], "number", "physics")}>
+                    <span>{item.typeTitle}</span><ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                ))}
+              </section>
+            )}
+
             {mode === "sprint" && (
               <section className="card space-y-5 p-5">
                 <div className="flex size-12 items-center justify-center rounded-2xl bg-accent/10">
@@ -458,7 +473,7 @@ export default function App() {
                   disabled={sprintSize === 0}
                   onClick={() =>
                     startSession(
-                      shuffle(sprintBank).slice(0, sprintSize),
+                      shuffle(sprintNumbers).slice(0, sprintSize).map((number) => generateTask(subject.id, number)),
                       "sprint",
                       subject.id,
                     )
@@ -472,7 +487,7 @@ export default function App() {
 
             {mode === "numbers" && (
               <section className="card p-5">
-                <h2 className="text-xl font-bold">Выберите номер</h2>
+                <h2 className="text-xl font-bold">{subject.id === "physics" ? "Выберите раздел" : "Выберите номер"}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
                   Сейчас показана демонстрационная сетка. Официальная структура
                   подключается отдельно для выбранного года экзамена.
@@ -543,7 +558,7 @@ export default function App() {
                 <button
                   type="button"
                   className="primary-button press"
-                  onClick={() => startSession(bank, "exam", subject.id)}
+                  onClick={() => startSession(subject.id === "physics" ? bank.map((item) => generateTask("physics", item.kim.number)) : bank, "exam", subject.id)}
                 >
                   Попробовать демо-экзамен
                 </button>
@@ -601,7 +616,7 @@ export default function App() {
               <div className="hero-bottom"><span>ВЫБЕРИ ПРЕДМЕТ</span><ArrowRight size={16} aria-hidden="true" /></div>
             </section>
 
-            <div className="section-label"><span>ТВОИ ПРЕДМЕТЫ</span><span>01 — 04</span></div>
+            <div className="section-label"><span>ТВОИ ПРЕДМЕТЫ</span><span>01 — {String(SUBJECTS.length).padStart(2, "0")}</span></div>
             <div className="grid grid-cols-2 gap-3">
               {SUBJECTS.map((item, index) => {
                 const Icon = ICONS[item.icon];
@@ -624,7 +639,7 @@ export default function App() {
                     <span className="subject-icon mb-4 flex size-11 items-center justify-center rounded-2xl">
                       <Icon size={23} aria-hidden="true" />
                     </span>
-                    <span className="subject-number" aria-hidden="true">0{index + 1} / 04</span>
+                    <span className="subject-number" aria-hidden="true">0{index + 1} / {String(SUBJECTS.length).padStart(2, "0")}</span>
 
                     <span className="break-words text-base font-bold leading-snug">
                       {item.title}

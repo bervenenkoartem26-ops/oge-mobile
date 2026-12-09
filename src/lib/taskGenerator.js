@@ -1,4 +1,6 @@
 import { TASKS } from "../tasks.js";
+import { subjectGenerators } from "./subjectGenerators.js";
+import { physicsTemplates } from "./physics.js";
 
 const rand = (min, max, random) => min + Math.floor(random() * (max - min + 1));
 const rule = (title, content) => ({ title, content, source: "editorial" });
@@ -85,12 +87,60 @@ const templates = {
 function readMemory(storage, key) { try { return JSON.parse(storage?.getItem(key) || "null"); } catch { return null; } }
 function saveMemory(storage, key, value) { try { storage?.setItem(key, JSON.stringify(value)); } catch { /* Тренировка доступна без хранилища. */ } }
 
+export function permuteMatching(task, { random = Math.random, previousShift = null } = {}) {
+  if (task.source !== "authored" || task.inputType !== "matching" || typeof task.answer !== "string") return null;
+  const matches = [...task.prompt.matchAll(/^(\d)\)[ \t]+([^\r\n]+)$/gm)];
+  const selected = [...task.answer].map(Number);
+  if (matches.length < 3 || matches.length > 9 || matches.some((match, i) => Number(match[1]) !== i + 1) || selected.some((n) => n < 1 || n > matches.length)) return null;
+  const first = matches[0], last = matches.at(-1), prefix = task.prompt.slice(0, first.index), suffix = task.prompt.slice(last.index + last[0].length);
+  if (matches.some((match, i) => i && task.prompt.slice(matches[i - 1].index + matches[i - 1][0].length, match.index).trim())) return null;
+  if (/\(\d+\)|(?:вариант|пункт|предложени)[а-яё]*\s*\d/iu.test(prefix) || matches.some((match) => /(?:вариант|пункт|предложени)[а-яё]*\s*\d|\b[1-9]\)|вышеперечислен/iu.test(match[2]))) return null;
+  const count = matches.length;
+  const shifts = Array.from({ length: count }, (_, i) => i).filter((shift) => shift !== previousShift && (previousShift != null || shift !== 0));
+  const shift = shifts[Math.floor(random() * shifts.length)];
+  const newNumber = (original) => (original - 1 - shift + count) % count + 1;
+  const answer = selected.map(newNumber).join("");
+  const reordered = matches.slice(shift).concat(matches.slice(0, shift));
+  const prompt = prefix + reordered.map((match, i) => `${i + 1}) ${match[2]}`).join("\n") + suffix;
+  const mapping = matches.map((match, i) => `${i + 1} → ${newNumber(i + 1)}`).join(", ");
+  return { task: { ...task, prompt, answer, solutionSteps: [`Для нового порядка ответ: ${answer}.`, `В исходном разборе используется прежняя нумерация: ${mapping}.`, ...task.solutionSteps] }, shift };
+}
+
+// Меняем местами только самостоятельные однострочные варианты. Тексты с
+// внутренними ссылками на номера предложений и задания на соответствие не трогаем.
+export function permuteOptions(task, { random = Math.random, previousShift = null } = {}) {
+  if (task.source !== "authored" || task.inputType !== "digits" || typeof task.answer !== "string" || !/^[1-9]+$/.test(task.answer)) return null;
+  const matches = [...task.prompt.matchAll(/^(\d)\)[ \t]+([^\r\n]+)$/gm)];
+  if (matches.length < 3 || matches.length > 9 || matches.some((match, i) => Number(match[1]) !== i + 1)) return null;
+  const first = matches[0], last = matches.at(-1);
+  const prefix = task.prompt.slice(0, first.index);
+  const suffix = task.prompt.slice(last.index + last[0].length);
+  if (/\(\d+\)|(?:вариант|пункт|предложени)[а-яё]*\s*\d/iu.test(prefix + suffix)) return null;
+  if (matches.some((match, i) => i && task.prompt.slice(matches[i - 1].index + matches[i - 1][0].length, match.index).trim())) return null;
+  if (matches.some((match) => /(?:вариант|пункт|предложени)[а-яё]*\s*\d|\b[1-9]\)|вышеперечислен|оба (?:ответа|варианта)|\d+\s*[–—-]\s*\d+|\b[1-9]\s*[,;]\s*[1-9]/iu.test(match[2]))) return null;
+  const selected = [...task.answer].map(Number);
+  if (new Set(selected).size !== selected.length || selected.some((n) => n < 1 || n > matches.length)) return null;
+  const count = matches.length;
+  const shifts = Array.from({ length: count }, (_, i) => i).filter((shift) => shift !== previousShift && (previousShift != null || shift !== 0));
+  const shift = shifts[Math.floor(random() * shifts.length)];
+  const newNumber = (original) => (original - 1 - shift + count) % count + 1;
+  const answer = selected.map(newNumber).sort((a, b) => a - b).join("");
+  const reordered = matches.slice(shift).concat(matches.slice(0, shift));
+  const prompt = prefix + reordered.map((match, i) => `${i + 1}) ${match[2]}`).join("\n") + suffix;
+  const mapping = matches.map((match, i) => `${i + 1} → ${newNumber(i + 1)}`).join(", ");
+  const chosen = selected.map((n) => `${newNumber(n)}) ${matches[n - 1][2]}`).join("; ");
+  return {
+    task: { ...task, prompt, answer, solutionSteps: [`В новом порядке подходящие варианты: ${chosen}. Ответ: ${answer}.`, `В пояснении ниже использована исходная нумерация: ${mapping}.`, ...task.solutionSteps] },
+    shift,
+  };
+}
+
 export function generateTask(subjectId, number, { storage = globalThis.localStorage, random = Math.random } = {}) {
   const bank = TASKS.filter((task) => task.subjectId === subjectId && String(task.kim.number) === String(number));
   if (!bank.length) return null;
   const key = `oge:v1:variant:${subjectId}:${number}`;
   const previous = readMemory(storage, key);
-  const choices = subjectId === "math" ? templates[number] : null;
+  const choices = subjectId === "math" ? templates[number] : subjectId === "physics" ? physicsTemplates[number] : subjectGenerators[subjectId]?.[number];
   const size = choices?.length || bank.length;
   const index = size > 1 && Number.isInteger(previous?.index) && previous.index >= 0 && previous.index < size
     ? (previous.index + 1 + Math.floor(random() * (size - 1))) % size
@@ -103,9 +153,13 @@ export function generateTask(subjectId, number, { storage = globalThis.localStor
       if (variant.prompt !== previous?.prompt) break;
     }
     const titles = { 6: "Числа и вычисления", 9: "Линейные уравнения", 10: "Теория вероятностей", 12: "Вычисления по формулам", 14: "Прогрессии" };
-    result = { ...bank[0], ...variant, inputType: "math", responseType: "short", typeTitle: titles[number], source: "authored" };
+    result = { ...bank[0], ...variant, inputType: subjectId === "math" || subjectId === "physics" || (subjectId === "informatics" && String(number) !== "2") ? "math" : "text", responseType: "short", typeTitle: subjectId === "math" ? titles[number] : subjectId === "society" ? "Обществознание: понятия" : bank[0].typeTitle, source: "authored" };
   } else {
-    result = bank[index];
+    const options = { random, previousShift: previous?.index === index ? previous?.shift : null };
+    const permuted = permuteOptions(bank[index], options) || permuteMatching(bank[index], options);
+    result = permuted?.task || bank[index];
+    saveMemory(storage, key, { index, prompt: result.prompt, shift: permuted?.shift ?? null });
+    return result;
   }
   saveMemory(storage, key, { index, prompt: result.prompt });
   return result;

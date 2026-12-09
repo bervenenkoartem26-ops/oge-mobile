@@ -224,6 +224,7 @@ body {
   box-shadow: inset 0 1px 12px rgb(255 255 255 / 12%), inset 0 -6px 18px rgb(0 0 0 / 18%), 0 10px 25px rgb(0 0 0 / 12%);
 }
 .subject-russian { background: radial-gradient(ellipse at 90% 0%, #d76cb4, transparent 62%), linear-gradient(150deg, #54204e, #241329 78%); }
+.subject-physics { background: radial-gradient(ellipse at 90% 0%, #42cfde, transparent 64%), linear-gradient(150deg, #126579, #112538 85%); }
 .subject-math { background: radial-gradient(ellipse at 95% 0%, #8387ef, transparent 64%), linear-gradient(150deg, #292d74, #111936 85%); }
 .subject-informatics { background: radial-gradient(ellipse at 90% 0%, #69a995, transparent 64%), linear-gradient(150deg, #174b4c, #102527 85%); }
 .subject-society { background: radial-gradient(ellipse at 90% 0%, #df8b67, transparent 63%), linear-gradient(150deg, #7b343a, #2b1922 85%); }

@@ -1,4 +1,5 @@
 // src/tasks.js
+import { PHYSICS_TASKS } from "./lib/physics.js";
 
 const rule = (title, content) => ({
   title,
@@ -4759,6 +4760,8 @@ a = c · b
     solutionSteps: ["В условии описано усвоение норм и освоение ролей.", "Этому определению соответствует социализация. В предложении нужна форма «социализацией»."],
   }),
 ];
+
+TASKS.push(...PHYSICS_TASKS);
 
 export const TASK_BY_ID = Object.fromEntries(
   TASKS.map((item) => [item.id, item]),
