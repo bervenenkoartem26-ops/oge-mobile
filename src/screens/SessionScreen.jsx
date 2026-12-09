@@ -6,9 +6,10 @@ import { checkAnswer } from "../lib/checkAnswer";
 
 import AnswerField from "../components/AnswerField";
 import AnswerKeyboard from "../components/AnswerKeyboard";
-import TaskHelp from "../components/TaskHelp";
+import TaskHelp, { ReviewCard } from "../components/TaskHelp";
 import CountUp from "../components/CountUp";
 import Confetti from "../components/Confetti";
+import MathText from "../components/MathText";
 import { playAnimation, prefersReducedMotion } from "../hooks";
 
 function StoryProgress({ total, current }) {
@@ -45,12 +46,16 @@ function TaskEditor({
   onAnswer,
   onFinish,
   onDraft,
+  onMistakeAttempt,
 }) {
   const [value, setValue] = useState(
     session.drafts?.[task.id] || "",
   );
   const [error, setError] = useState("");
-  const [assessment, setAssessment] = useState(null);
+  const savedAttempt = session.mistakeAttempts?.[task.id];
+  const [attempts, setAttempts] = useState(savedAttempt?.attempts || 0);
+  const attemptsRef = useRef(savedAttempt?.attempts || 0);
+  const [assessment, setAssessment] = useState(savedAttempt?.assessment || null);
   const [assisted, setAssisted] = useState(
     Boolean(session.helpUsed?.[task.id]),
   );
@@ -59,16 +64,18 @@ function TaskEditor({
   const answerRef = useRef(null);
 
   // Защита от двойного нажатия до следующего рендера.
-  const checkedRef = useRef(false);
+  const checkedRef = useRef(Boolean(savedAttempt?.assessment));
   const advancedRef = useRef(false);
 
   const isExam = session.kind === "exam";
+  const isMistakes = session.kind === "mistakes";
   const showHelp = ["sprint", "number"].includes(session.kind);
   const isLast = session.index === session.taskIds.length - 1;
 
   function changeValue(next) {
     setValue(next);
     setError("");
+    if (!assessment) checkedRef.current = false;
     onDraft(task.id, next);
   }
 
@@ -115,6 +122,21 @@ function TaskEditor({
       return;
     }
 
+    if (isMistakes && result.status !== "needs-review") {
+      checkedRef.current = true;
+      const nextAttempts = attemptsRef.current + 1;
+      attemptsRef.current = nextAttempts;
+      setAttempts(nextAttempts);
+      if (result.status === "incorrect" && nextAttempts < 2) {
+        onMistakeAttempt(task.id, nextAttempts);
+        setError("Пока неверно. Подумай ещё раз и попробуй снова.");
+        shake();
+        window.setTimeout(() => { checkedRef.current = false; }, 350);
+        return;
+      }
+      onMistakeAttempt(task.id, nextAttempts, result);
+    }
+
     checkedRef.current = true;
 
     // В экзамене не показываем правильность до завершения.
@@ -144,6 +166,11 @@ function TaskEditor({
         className={`space-y-5 ${leaving ? "anim-out" : "anim-in"}`}
       >
       <section className="card p-5">
+        {isMistakes && (
+          <p className="mb-3 text-sm font-semibold text-accent" aria-live="polite">
+            Попытка {Math.min(attempts + (assessment ? 0 : 1), 2)} из 2
+          </p>
+        )}
         <p className="mb-2 text-xs font-medium text-muted">
           {task.source === "fipi"
             ? "Задание из проверенного источника"
@@ -159,7 +186,7 @@ function TaskEditor({
         )}
 
         <h2 className="whitespace-pre-line text-2xl font-semibold leading-snug tracking-tight">
-          {task.prompt}
+          <MathText>{task.prompt}</MathText>
         </h2>
 
         {task.codifierRefs.length > 0 && (
@@ -286,13 +313,18 @@ function TaskEditor({
                 ? "Ответ получен с помощью подсказки и не увеличит самостоятельный прогресс."
                 : assessment.status === "correct"
                   ? "Отличная работа."
-                  : "Задание попадёт в работу над ошибками."}
+                  : isMistakes
+                    ? "Попытки закончились. Задание останется в списке ошибок."
+                    : "Задание попадёт в работу над ошибками."}
           </p>
         </section>
       )}
 
       {showHelp && !assessment && (
         <TaskHelp task={task} onUseHelp={useHelp} />
+      )}
+      {isMistakes && assessment?.status === "incorrect" && (
+        <ReviewCard task={task} />
       )}
       </div>
 
@@ -457,6 +489,7 @@ export default function SessionScreen({
   onAnswer,
   onFinish,
   onDraft,
+  onMistakeAttempt,
   onHome,
 }) {
   const [now, setNow] = useState(Date.now());
@@ -574,6 +607,7 @@ export default function SessionScreen({
         onAnswer={onAnswer}
         onFinish={onFinish}
         onDraft={onDraft}
+        onMistakeAttempt={onMistakeAttempt}
       />
     </div>
   );

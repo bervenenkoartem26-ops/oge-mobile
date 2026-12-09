@@ -1,11 +1,37 @@
-import { evaluateMath } from "./MathEvaluator";
+import { evaluateMath } from "./MathEvaluator.js";
 
 export function normalizeText(value) {
   return String(value ?? "")
     .normalize("NFC")
     .toLocaleLowerCase("ru-RU")
+    .replace(/ё/gu, "е")
+    .trim()
+    .replace(/[."'«»„“”]+$/gu, "")
     .trim()
     .replace(/\s+/gu, " ");
+}
+
+// Не более одной вставки, удаления, замены или перестановки соседних букв.
+function oneTypo(actual, expected) {
+  if (actual === expected) return true;
+  if (Array.from(expected).length <= 4 || !/^\p{L}+$/u.test(actual) || !/^\p{L}+$/u.test(expected)) return false;
+  const a = Array.from(actual), b = Array.from(expected);
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    const differences = a.map((letter, i) => letter === b[i] ? -1 : i).filter((i) => i >= 0);
+    return differences.length === 1 || (differences.length === 2 && differences[1] === differences[0] + 1 && a[differences[0]] === b[differences[1]] && a[differences[1]] === b[differences[0]]);
+  }
+  const longer = a.length > b.length ? a : b;
+  const shorter = a.length > b.length ? b : a;
+  let i = 0;
+  while (i < shorter.length && longer[i] === shorter[i]) i++;
+  return shorter.slice(i).every((letter, index) => letter === longer[i + index + 1]);
+}
+
+function matchesText(actual, expected) {
+  const actualWords = normalizeText(actual).split(" ");
+  const expectedWords = normalizeText(expected).split(" ");
+  return actualWords.length === expectedWords.length && actualWords.every((word, index) => oneTypo(word, expectedWords[index]));
 }
 
 export function checkAnswer(task, rawAnswer) {
@@ -36,7 +62,7 @@ export function checkAnswer(task, rawAnswer) {
 
   if (task.inputType === "text") {
     const acceptedAnswers = [
-      task.answer,
+      ...(Array.isArray(task.answer) ? task.answer : [task.answer]),
       ...(task.acceptedAnswers || []),
     ];
 
@@ -44,7 +70,7 @@ export function checkAnswer(task, rawAnswer) {
 
     return result(
       acceptedAnswers.some(
-        (expected) => normalizeText(expected) === actual,
+        (expected) => matchesText(actual, expected),
       ),
     );
   }

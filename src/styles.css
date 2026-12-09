@@ -61,6 +61,23 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+.math-number, .math-number-inner {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.math-whole { margin-right: 0.12em; }
+.math-fraction {
+  display: inline-grid;
+  grid-template-rows: auto auto;
+  text-align: center;
+  font-size: 0.8em;
+  line-height: 1.1;
+}
+.math-fraction > span { padding: 0 0.15em; }
+.math-numerator { border-bottom: 1px solid currentColor; }
+
 body {
   margin: 0;
   font-family:

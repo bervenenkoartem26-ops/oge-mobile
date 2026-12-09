@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { BookOpen, Eye } from "lucide-react";
+import MathText from "./MathText";
 
 function Disclosure({ open, id, children }) {
   return (
@@ -17,6 +18,38 @@ function Disclosure({ open, id, children }) {
         <div className="pt-3">{children}</div>
       </div>
     </div>
+  );
+}
+
+export function ReviewCard({ task }) {
+  return (
+    <article className="card anim-in space-y-5 border border-yellow-500/20 p-5" aria-label="Разбор задания">
+      <h3 className="text-lg font-bold">Разбор задания</h3>
+      <section>
+        <h4 className="text-sm font-semibold text-muted">Правильный ответ</h4>
+        <p className="mt-1 text-xl font-semibold">
+          <MathText>{task.inputType === "math" ? String(task.answer).replace(/\./g, ",") : Array.isArray(task.answer) ? task.answer.join(" / ") : String(task.answer)}</MathText>
+        </p>
+      </section>
+      <section>
+        <h4 className="font-bold">Пошаговый ход решения</h4>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+          {task.solutionSteps.map((step, index) => <li key={index}><MathText>{step}</MathText></li>)}
+        </ol>
+      </section>
+      <section className="border-t border-line pt-4">
+        <h4 className="font-bold">Применённые правила и формулы</h4>
+        <div className="mt-3 space-y-3">
+          {task.rules.map((rule, index) => (
+            <div key={index}>
+              <p className="text-sm font-semibold">{rule.title}</p>
+              <p className="mt-1 text-sm leading-relaxed"><MathText>{rule.content}</MathText></p>
+              {rule.sourceUrl && <a href={rule.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex text-sm text-accent underline">Открыть источник</a>}
+            </div>
+          ))}
+        </div>
+      </section>
+    </article>
   );
 }
 
@@ -57,9 +90,9 @@ export default function TaskHelp({ task, onUseHelp }) {
             <div className="rounded-2xl border border-line bg-card p-4">
               <p className="text-xs text-muted">Правильный ответ</p>
               <p className="mt-1 text-xl font-semibold">
-                {task.inputType === "math"
+                <MathText>{task.inputType === "math"
                   ? String(task.answer).replace(/\./g, ",")
-                  : String(task.answer)}
+                  : Array.isArray(task.answer) ? task.answer.join(" / ") : String(task.answer)}</MathText>
               </p>
             </div>
           </Disclosure>
@@ -100,11 +133,11 @@ export default function TaskHelp({ task, onUseHelp }) {
                 {task.rules.map((item, index) => (
                   <section key={index}>
                     <h4 className="text-sm font-semibold">
-                      {item.title}
+                      <MathText>{item.title}</MathText>
                     </h4>
 
                     <p className="mt-1 text-sm leading-relaxed">
-                      {item.content}
+                      <MathText>{item.content}</MathText>
                     </p>
 
                     {item.sourceUrl && (
@@ -128,7 +161,7 @@ export default function TaskHelp({ task, onUseHelp }) {
 
               <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
                 {task.solutionSteps.map((step, index) => (
-                  <li key={index}>{step}</li>
+                    <li key={index}><MathText>{step}</MathText></li>
                 ))}
               </ol>
             </section>

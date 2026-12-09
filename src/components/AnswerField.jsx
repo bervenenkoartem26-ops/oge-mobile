@@ -1,25 +1,15 @@
 import { useId } from "react";
+import MathText, { Fraction } from "./MathText";
 
 function MathPreview({ value }) {
-  const parts = value.split("/");
-
-  if (parts.length === 2) {
+  const incomplete = value.match(/^(.*?)(\d*)\/(\d*)$/);
+  if (incomplete) {
     return (
-      <span className="inline-flex min-w-10 flex-col items-center text-xl">
-        <span className="min-h-7 px-2">
-          {parts[0] || "□"}
-        </span>
-
-        <span className="h-px w-full bg-current" />
-
-        <span className="min-h-7 px-2">
-          {parts[1] || "□"}
-        </span>
-      </span>
+      <span><MathText>{incomplete[1]}</MathText><Fraction numerator={incomplete[2]} denominator={incomplete[3]} /></span>
     );
   }
 
-  return <span>{value}</span>;
+  return <MathText>{value}</MathText>;
 }
 
 export default function AnswerField({
@@ -96,7 +86,7 @@ export default function AnswerField({
               font-medium tabular-nums"
           >
             {isMatching ? (
-              <div className="flex justify-center gap-3">
+              <div className="flex flex-wrap justify-center gap-2">
                 {answerLabels.map((label, index) => (
                   <div key={label} className="min-w-12">
                     <span className="block text-xs font-medium text-muted">

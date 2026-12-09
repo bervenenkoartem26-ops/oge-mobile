@@ -179,6 +179,27 @@ export default function App() {
     });
   }
 
+  function saveMistakeAttempt(taskId, attempts, assessment = null) {
+    setSession((previous) => {
+      if (!previous || previous.finished || previous.taskIds[previous.index] !== taskId) return previous;
+      return {
+        ...previous,
+        mistakeAttempts: {
+          ...previous.mistakeAttempts,
+          [taskId]: { attempts, assessment },
+        },
+      };
+    });
+
+    if (assessment?.status === "correct") {
+      setProgress((previous) => {
+        const mistakes = { ...previous.mistakes };
+        delete mistakes[taskId];
+        return { ...previous, solved: { ...previous.solved, [taskId]: true }, mistakes };
+      });
+    }
+  }
+
   function saveAnswer(task, answer, assessment) {
     const currentTaskId = session?.taskIds[session.index];
 
@@ -345,6 +366,7 @@ export default function App() {
               session={session}
               onAnswer={saveAnswer}
               onDraft={saveDraft}
+              onMistakeAttempt={saveMistakeAttempt}
               onFinish={() =>
                 setSession((previous) =>
                   !previous || previous.finished
