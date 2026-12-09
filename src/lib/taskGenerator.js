@@ -1,6 +1,7 @@
 import { TASKS } from "../tasks.js";
 import { subjectGenerators } from "./subjectGenerators.js";
 import { physicsTemplates } from "./physics.js";
+import { constitutionTemplates } from "./constitution.js";
 
 const rand = (min, max, random) => min + Math.floor(random() * (max - min + 1));
 const rule = (title, content) => ({ title, content, source: "editorial" });
@@ -140,7 +141,7 @@ export function generateTask(subjectId, number, { storage = globalThis.localStor
   if (!bank.length) return null;
   const key = `oge:v1:variant:${subjectId}:${number}`;
   const previous = readMemory(storage, key);
-  const choices = subjectId === "math" ? templates[number] : subjectId === "physics" ? physicsTemplates[number] : subjectGenerators[subjectId]?.[number];
+  const choices = subjectId === "math" ? templates[number] : subjectId === "physics" ? physicsTemplates[number] : subjectId === "society" && String(number) === "90" ? constitutionTemplates : subjectGenerators[subjectId]?.[number];
   const size = choices?.length || bank.length;
   const index = size > 1 && Number.isInteger(previous?.index) && previous.index >= 0 && previous.index < size
     ? (previous.index + 1 + Math.floor(random() * (size - 1))) % size
@@ -153,7 +154,7 @@ export function generateTask(subjectId, number, { storage = globalThis.localStor
       if (variant.prompt !== previous?.prompt) break;
     }
     const titles = { 6: "Числа и вычисления", 9: "Линейные уравнения", 10: "Теория вероятностей", 12: "Вычисления по формулам", 14: "Прогрессии" };
-    result = { ...bank[0], ...variant, inputType: subjectId === "math" || subjectId === "physics" || (subjectId === "informatics" && String(number) !== "2") ? "math" : "text", responseType: "short", typeTitle: subjectId === "math" ? titles[number] : subjectId === "society" ? "Обществознание: понятия" : bank[0].typeTitle, source: "authored" };
+    result = { ...bank[0], ...variant, inputType: variant.inputType || (subjectId === "math" || subjectId === "physics" || (subjectId === "informatics" && String(number) !== "2") ? "math" : "text"), responseType: "short", typeTitle: subjectId === "math" ? titles[number] : subjectId === "society" && String(number) !== "90" ? "Обществознание: понятия" : bank[0].typeTitle, source: "authored" };
   } else {
     const options = { random, previousShift: previous?.index === index ? previous?.shift : null };
     const permuted = permuteOptions(bank[index], options) || permuteMatching(bank[index], options);

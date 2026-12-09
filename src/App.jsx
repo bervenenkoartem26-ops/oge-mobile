@@ -33,6 +33,7 @@ import CountUp from "./components/CountUp";
 import StatisticsScreen from "./screens/StatisticsScreen";
 import { localDateKey, recordActivity } from "./lib/activity";
 import { generateTask } from "./lib/taskGenerator";
+import { generateConstitutionTest } from "./lib/constitution";
 
 const ICONS = {
   physics: Atom,
@@ -313,7 +314,7 @@ export default function App() {
     : [];
 
   const sprintBank = bank.filter(
-    (item) => item.responseType === "short",
+    (item) => item.responseType === "short" && item.topic !== "constitution",
   );
 
   const sprintNumbers = [...new Set(sprintBank.map((task) => task.kim.number))];
@@ -322,7 +323,7 @@ export default function App() {
   // На одном номере теперь несколько прототипов: показываем одну кнопку
   // на номер и выбираем случайный прототип при запуске.
   const numberGroups = Object.entries(
-    bank.reduce((groups, item) => {
+    bank.filter((item) => item.topic !== "constitution").reduce((groups, item) => {
       (groups[item.kim.number] ||= []).push(item);
       return groups;
     }, {}),
@@ -439,6 +440,14 @@ export default function App() {
             <p className="px-1 text-xs leading-relaxed text-muted">
               Демо-банк · задания и номера не являются материалами ФИПИ.
             </p>
+
+            {subject.id === "society" && (
+              <button type="button" className="card press flex w-full items-center gap-3 p-5 text-left" onClick={() => startSession(generateConstitutionTest(), "constitution", "society")}>
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent"><BookOpen size={23} aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1"><span className="block font-bold">Тест по Конституции РФ</span><span className="mt-1 block text-sm text-muted">10 вопросов о правах, федерализме и власти</span></span>
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+            )}
 
             {subject.id === "physics" && mode === "sprint" && (
               <section className="card p-5 space-y-3">
@@ -558,7 +567,7 @@ export default function App() {
                 <button
                   type="button"
                   className="primary-button press"
-                  onClick={() => startSession(subject.id === "physics" ? bank.map((item) => generateTask("physics", item.kim.number)) : bank, "exam", subject.id)}
+                  onClick={() => startSession(subject.id === "physics" ? bank.map((item) => generateTask("physics", item.kim.number)) : bank.filter((item) => item.topic !== "constitution"), "exam", subject.id)}
                 >
                   Попробовать демо-экзамен
                 </button>

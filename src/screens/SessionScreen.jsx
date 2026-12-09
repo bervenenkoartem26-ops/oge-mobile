@@ -74,7 +74,7 @@ function TaskEditor({
 
   const isExam = session.kind === "exam";
   const isMistakes = session.kind === "mistakes";
-  const showHelp = ["sprint", "number"].includes(session.kind);
+  const showHelp = ["sprint", "number", "constitution"].includes(session.kind);
   const isLast = session.index === session.taskIds.length - 1;
 
   function changeValue(next) {
@@ -234,7 +234,7 @@ function TaskEditor({
             ? "Задание из проверенного источника"
             : "Тренировочное задание"}
           {" · "}
-          № {task.kim.number}
+          {task.topic === "constitution" ? "Конституция РФ" : `№ ${task.kim.number}`}
         </p>
 
         {task.typeTitle && (
@@ -392,8 +392,8 @@ function TaskEditor({
         </button>
       )}
 
-      {showHelp && !assessment && (
-        <TaskHelp task={task} onUseHelp={useHelp} />
+      {showHelp && (!assessment || session.kind === "constitution") && (
+        <TaskHelp task={task} onUseHelp={assessment ? () => {} : useHelp} />
       )}
       {isMistakes && assessment?.status === "incorrect" && (
         <ReviewCard task={task} />

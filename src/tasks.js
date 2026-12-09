@@ -1,5 +1,6 @@
 // src/tasks.js
 import { PHYSICS_TASKS } from "./lib/physics.js";
+import { CONSTITUTION_TASKS } from "./lib/constitution.js";
 
 const rule = (title, content) => ({
   title,
@@ -4762,6 +4763,7 @@ a = c · b
 ];
 
 TASKS.push(...PHYSICS_TASKS);
+TASKS.push(...CONSTITUTION_TASKS);
 
 export const TASK_BY_ID = Object.fromEntries(
   TASKS.map((item) => [item.id, item]),
